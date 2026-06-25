@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第1章 时间序列分析基础 — 三段式复习骨架</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   三段式复习资料 · 设计系统 V2
+   从零构建，无原项目预置残留
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  /* 暖白基调 — 纸质书感 */
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+
+  /* 代码区 */
+  --code-bg: #1a1e2b;
+  --code-text: #d6deeb;
+  --code-accent: #82aaff;
+
+  /* 主题色系 */
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+
+  /* 功能色 */
+  --success: #3b7a4b;
+  --success-lt: #edf6ef;
+  --warn: #a06830;
+  --warn-lt: #fdf6ee;
+  --danger: #b33a3a;
+  --danger-lt: #fdf0f0;
+  --purple: #6b4c9a;
+  --purple-lt: #f4f0f8;
+  --cyan: #2d7f8e;
+  --cyan-lt: #edf6f8;
+
+  /* 排版 */
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Source Code Pro', monospace;
+
+  --maxw: 1100px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --code-bg: #0d0f14;
+  --code-text: #c8d6e5;
+  --code-accent: #82aaff;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --success-lt: #1a2e1e;
+  --warn: #d4a258;
+  --warn-lt: #302418;
+  --danger: #d46565;
+  --danger-lt: #301c1c;
+  --purple: #9b7cc4;
+  --purple-lt: #241e30;
+  --cyan: #5aaab8;
+  --cyan-lt: #18282c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+
+/* ── Top Navigation Bar ───────────────────────────── */
+.top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(253,251,247,.9);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:background .3s;
+}
+html.dark .top-bar{background:rgba(17,19,24,.9)}
+.top-inner{
+  max-width:var(--maxw);margin:0 auto;
+  padding:12px 28px;display:flex;align-items:center;gap:20px;
+}
+.top-inner h1{font-size:15px;font-weight:600;font-family:var(--font-heading);letter-spacing:.01em}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Progress Bar ─────────────────────────────────── */
+.progress-wrap{height:2px;background:transparent}
+.progress-bar{
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--cyan));
+  transition:width .2s ease-out;
+}
+
+/* ── Layout ────────────────────────────────────────── */
+.layout{
+  max-width:var(--maxw);margin:0 auto;
+  display:grid;grid-template-columns:280px 1fr;gap:44px;padding:32px 28px 48px;
+}
+
+/* ── Sidebar ───────────────────────────────────────── */
+.sidebar{
+  position:sticky;top:80px;align-self:start;
+  max-height:calc(100vh - 120px);overflow-y:auto;
+  padding:16px 0;
+}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px}
+.sidebar-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--text3);
+  padding:4px 14px 8px;font-family:var(--font-heading);
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  text-decoration:none;color:var(--text2);font-size:13px;
+  font-family:var(--font-heading);border-left:3px solid transparent;
+  transition:all .18s;
+  line-height:1.45;
+}
+.sidebar a .sec-num{
+  font-size:11px;font-weight:700;color:var(--accent);
+  min-width:26px;opacity:.75;
+}
+.sidebar a:hover{
+  background:var(--card);color:var(--text);
+  border-left-color:var(--accent-lt);
+}
+.sidebar a.active{
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  color:var(--accent);border-left-color:var(--accent);font-weight:600;
+}
+.sidebar a.active .sec-num{opacity:1}
+.sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lt)}
+
+/* ── Main Content ──────────────────────────────────── */
+.main{min-width:0;counter-reset:exercise}
+
+/* Section header */
+.main h2{
+  font-family:var(--font-heading);font-size:26px;font-weight:800;
+  margin:56px 0 16px;padding-top:20px;
+  border-top:3px solid var(--accent);color:var(--accent-dk);
+  letter-spacing:.02em;text-wrap:balance;
+}
+.main h2:first-of-type{border-top:none;margin-top:0;padding-top:0}
+
+/* Sub-section */
+.main h3{
+  font-family:var(--font-heading);font-size:19px;font-weight:700;
+  margin:36px 0 12px;color:var(--accent);
+  padding-left:12px;border-left:4px solid var(--accent);text-wrap:balance;
+}
+
+/* Sub-sub-section */
+.main h4{
+  font-family:var(--font-heading);font-size:16px;font-weight:600;
+  margin:24px 0 8px;color:var(--text);text-wrap:balance;
+}
+
+/* Paragraph */
+.main p{margin:12px 0;text-indent:2em}
+.main p:first-of-type{text-indent:0}
+
+/* Lists */
+.main ul,.main ol{margin:10px 0;padding-left:28px}
+.main li{margin:6px 0;padding-left:4px}
+.main li::marker{color:var(--accent)}
+
+/* Inline text */
+.main strong{color:var(--text);font-weight:700}
+.main em{font-style:italic;color:var(--text2)}
+.main a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-lt)}
+.main a:hover{border-bottom-color:var(--accent)}
+
+/* Blockquote — 用于重要性标注和提示 */
+.main blockquote{
+  margin:20px 0;padding:16px 20px;
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+  color:var(--text2);font-size:15px;
+}
+.main blockquote strong{color:var(--accent)}
+
+/* 隐藏正文中的冗余文本目录（侧边栏已提供导航） */
+.inline-toc{display:none}
+/* Horizontal rule */
+hr{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:40px 0;
+}
+
+/* ── Code ──────────────────────────────────────────── */
+code{
+  background:var(--accent-lt);padding:2px 7px;border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:.88em;color:var(--accent-dk);
+}
+pre.stata-code,pre.code-block{
+  background:var(--code-bg);color:var(--code-text);
+  padding:20px 24px;border-radius:var(--radius);overflow-x:auto;
+  font-family:var(--font-mono);font-size:13.5px;line-height:1.65;
+  margin:18px 0;box-shadow:var(--shadow-card);
+}
+pre.stata-code code,pre.code-block code{
+  background:transparent;padding:0;color:inherit;font-size:inherit;
+}
+
+/* ── Tables ────────────────────────────────────────── */
+.md-table{
+  border-collapse:collapse;width:100%;margin:18px 0;font-size:14px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-card);
+}
+.md-table th,.md-table td{
+  border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;
+}
+.md-table th{background:var(--accent);color:#fff;font-weight:600;font-family:var(--font-heading)}
+.md-table tr:nth-child(2n) td{background:var(--card)}
+html.dark .md-table th{background:var(--accent-dk)}
+
+/* ── Callout Cards ─────────────────────────────────── */
+.callout{
+  margin:18px 0;padding:16px 20px;border-radius:var(--radius);
+  border-left:5px solid var(--accent);background:var(--accent-lt);
+  box-shadow:var(--shadow-card);break-inside:avoid;
+}
+.callout.warn{border-color:var(--warn);background:var(--warn-lt)}
+.callout.danger{border-color:var(--danger);background:var(--danger-lt)}
+.callout.success{border-color:var(--success);background:var(--success-lt)}
+.callout.purple{border-color:var(--purple);background:var(--purple-lt)}
+.callout.cyan{border-color:var(--cyan);background:var(--cyan-lt)}
+
+/* ── Exercise (details/summary) ────────────────────── */
+details{
+  margin:12px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-card);
+  transition:box-shadow .2s;break-inside:avoid;
+}
+details:hover{box-shadow:var(--shadow-hover)}
+details summary{
+  cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;
+  font-family:var(--font-heading);color:var(--text);
+  list-style:none;display:flex;align-items:center;gap:8px;
+  user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{
+  content:'▸';color:var(--accent);font-size:13px;
+  transition:transform .2s;display:inline-block;
+}
+details[open] summary::before{content:'▾';transform:rotate(0)}
+/* 答案内容：缩小字号，增加右边距 */
+details[open]{
+  padding:0 24px 18px 20px;
+}
+details[open] > p,
+details[open] > ul,
+details[open] > ol,
+details[open] > blockquote{
+  font-size:14px;line-height:1.7;
+  margin:6px 0;padding-right:12px;
+}
+details[open] > p{text-indent:0}
+
+/* ── Math (KaTeX) ──────────────────────────────────── */
+.math-p{margin:18px 0}
+.katex-display{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.katex{font-size:1.08em}
+
+/* ── Back to Top ───────────────────────────────────── */
+#btt{
+  position:fixed;right:24px;bottom:24px;width:42px;height:42px;
+  border-radius:50%;background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:18px;display:none;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  transition:all .2s;z-index:90;
+}
+#btt:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  max-width:var(--maxw);margin:0 auto;padding:32px 28px;
+  color:var(--text3);font-size:13px;text-align:center;
+  border-top:1px solid var(--border-lt);font-family:var(--font-heading);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:20px 16px;gap:0}
+  .sidebar{display:none}
+  .top-inner{padding:10px 16px}
+  .top-inner h1{font-size:13px}
+  .main h2{font-size:22px;margin-top:36px}
+  .main h3{font-size:17px}
+  body{font-size:15px}
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print{
+  @page{margin:2cm}
+  .top-bar,.sidebar,#btt,.progress-wrap,script{display:none!important}
+  .layout{display:block;max-width:100%;padding:0}
+  body{font-size:11pt;line-height:1.55;color:#000;background:#fff}
+  .main h2{page-break-before:auto;border-top:1px solid #ccc}
+  .main h3{border-left:2px solid #333}
+  .callout,details,.md-table,pre{break-inside:avoid}
+  pre.stata-code,pre.code-block{background:#f5f5f5;color:#000;border:1px solid #ccc}
+  code{background:#f0f0f0;color:#000}
+  a{color:#000;text-decoration:none;border:none}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="top-inner">
+    <h1>第1章 时间序列分析基础 — 三段式复习骨架</h1>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+    <button class="btn" id="tocBtn" title="显示目录">☰</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">章节导航</div>
+    <nav class="sidebar-nav"><a href="#sec0" data-sec="sec0"><span class="sec-num">§0</span>全章导论：为什么需要时间序列分析？</a>
+    <a href="#sec1" data-sec="sec1"><span class="sec-num">§1</span>时间序列数据的类型、可视化与预处理</a>
+    <a href="#sec2" data-sec="sec2"><span class="sec-num">§2</span>平稳性：时间序列分析的基石 ★★★</a>
+    <a href="#sec3" data-sec="sec3"><span class="sec-num">§3</span>白噪声过程——最基础的时间序列模型</a>
+    <a href="#sec4" data-sec="sec4"><span class="sec-num">§4</span>自相关函数（ACF）与偏自相关函数（PACF）</a>
+    <a href="#sec5" data-sec="sec5"><span class="sec-num">§5</span>时间序列基本模型导览</a>
+    <a href="#sec6" data-sec="sec6"><span class="sec-num">§6</span>时间序列预测方法</a>
+    <a href="#sec7" data-sec="sec7"><span class="sec-num">§7</span>数据预处理技术</a>
+    <a href="#sec8" data-sec="sec8"><span class="sec-num">§8</span>案例分析：投资组合收益率建模</a>
+    <a href="#sec9" data-sec="sec9"><span class="sec-num">§9</span>全章总结与综合习题</a></nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-label">工具</div>
+      <a href="#" onclick="window.print();return false">🖨️ 打印 / 导出 PDF</a>
+      <a href="#" onclick="expandAll();return false">📖 展开所有习题答案</a>
+    </div>
+  </aside>
+  <main class="main">
+
+<blockquote><strong>三段式结构</strong>：每节 = 脉络梳理 + 重点内容申明 + 习题。
+费曼讲法 · 三问自检 · 借助外部教材扩充习题。</blockquote>
+
+<hr>
+
+<p><div class="inline-toc"></p>
+<h2>目录</h2>
+
+<ul><li>[§0 全章导论：为什么需要时间序列分析？](#sec0)</li><li>[§1 时间序列数据的类型、可视化与预处理](#sec1)</li><li>[§2 平稳性：时间序列分析的基石 ★★★](#sec2)</li><li>[§3 白噪声过程——最基础的时间序列模型](#sec3)</li><li>[§4 自相关函数（ACF）与偏自相关函数（PACF）](#sec4)</li><li>[§5 时间序列基本模型导览](#sec5)</li><li>[§6 时间序列预测方法](#sec6)</li><li>[§7 数据预处理技术](#sec7)</li><li>[§8 案例分析：投资组合收益率建模](#sec8)</li><li>[§9 全章总结与综合习题](#sec9)</li></ul>
+<p></div></p>
+
+<hr>
+
+<a id="sec0"></a>
+<h2>§0 全章导论：为什么需要时间序列分析？</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>开场 Puzzle</strong>：你拿到一份上证指数 20 年的月收益率数据，想判断它是否可预测、如何建模——但横截面回归的假设在这里全部失效（观测不独立、序贯相关）。</li><li><strong>区分两个概念</strong>：横截面分析 vs 时间序列分析——前者假设观测独立同分布，后者承认时间维度的序贯依赖结构。</li><li>全章方法谱系（画一条箭头链）：</li></ul>
+<pre class="code-block"><code>  数据类型识别(横截面/时间序列/面板)
+    → 可视化与特征诊断(时序图/ACF/季节分解)
+      → 平稳性判断(严平稳 vs 弱平稳)
+        → 白噪声检验(是否为纯随机)
+          → 基本模型选择(AR/MA/ARMA) ← 第2章详讲
+            → 预测与评估</code></pre>
+<ul><li><strong>一句话主线</strong>：时间序列分析的核心是识别并建模观测值在时间上的依赖结构，而平稳性是这个大厦的地基。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>开场之问：横截面回归的"水土不服"</h3>
+
+<p>想象你手上有上证指数过去20年的月收益率数据。你想回答两个问题：第一，过去的收益率能预测未来的收益率吗？第二，如果可以，该怎么建立模型？</p>
+
+<p>直觉告诉你，应该用回归。把今天的收益率 $y_t$ 作为因变量，昨天的收益率 $y_{t-1}$ 作为自变量，跑一个OLS：</p>
+
+<div class="math-p">$$y_t = \beta_0 + \beta_1 y_{t-1} + u_t$$</div>
+
+<p>但是，经典OLS回归有一个你很可能忽略的前提：<strong>观测值之间相互独立</strong>。横截面数据里，张三的收入和李四的收入可以认为是独立的——张三涨工资不影响李四。但时间序列中，今天的上证指数和昨天的上证指数显然不独立——如果昨天大跌，今天大概率也会波动。这种"今天的我依赖于昨天的我"的结构，叫做<strong>序贯依赖</strong>（serial dependence）。</p>
+
+<p>经典回归假设 $Cov(u_t, u_s) = 0$（$t \neq s$），但时间序列的误差项几乎必然相关。在序贯相关面前，OLS的系数估计虽然仍可能一致，但标准误的计算会出错，t检验和F检验不再可靠。我们需要的是一套专门为"过去影响现在"这种数据结构设计的分析框架——这就是<strong>时间序列分析</strong>（Time Series Analysis）。</p>
+
+<h3>横截面 vs 时间序列：一张表说清楚</h3>
+
+<table class="md-table"> <tr><th>维度</th><th>横截面数据</th><th>时间序列数据</th></tr> <tr><td>数据结构</td><td>同一时点，多个个体</td><td>同一个体，多个时点</td></tr> <tr><td>关键假设</td><td>观测独立同分布（i.i.d.）</td><td>观测存在序贯依赖</td></tr> <tr><td>核心问题</td><td>个体间差异的来源</td><td>时间维度上的动态结构</td></tr> <tr><td>典型例子</td><td>2020级新生身高</td><td>2000-2021上证月收益率</td></tr> <tr><td>建模焦点</td><td>解释变量 → 因变量的因果效应</td><td>过去值 → 现在值的预测结构</td></tr> </table>
+
+<h3>本章的方法谱系：一条箭头链</h3>
+
+<p>整个时间序列分析的逻辑链条，可以画成一条清晰的箭头：</p>
+
+<blockquote><strong>数据类型识别</strong>（横截面 / 时间序列 / 面板）
+→ <strong>可视化与特征诊断</strong>（时序图 / ACF / 季节分解）
+→ <strong>平稳性判断</strong>（严平稳 vs 弱平稳 — 地基概念）
+→ <strong>白噪声检验</strong>（是否为纯随机 — 模型充分性判断）
+→ <strong>基本模型选择</strong>（AR / MA / ARMA — 第2章详讲）
+→ <strong>预测与评估</strong>（点预测 + 区间预测 + 模型比较）</blockquote>
+
+<p>这条链子中，每一个环节都是下一个环节的前提。你可以把它理解为盖房子的工序：数据是砖瓦，可视化是图纸，平稳性是地基，白噪声检验是验收标准，模型是主体结构，预测是房屋的使用价值。任何一个环节出了问题，整栋楼都会出问题。</p>
+
+<h3>本章在全书中的角色</h3>
+
+<p>第1章是全书的概念地基。它回答了三个基础问题：</p>
+<ol><li><strong>什么样的数据需要时间序列方法？</strong>（数据类型）</li><li><strong>一个"好"的时间序列长什么样？</strong>（平稳性、白噪声）</li><li><strong>如何量化时间上的依赖关系？</strong>（ACF/PACF）</li></ol>
+
+<p>后续章节——第2章ARMA建模、第3章单位根检验、第4章多元时间序列、第5章协整分析、第6章波动率模型——都建立在本章的概念框架之上。<strong>本章不要求你会推导复杂公式，但要求你理解"平稳"是什么意思、为什么重要、怎么检验。</strong> 这些概念会反复出现在考试判断题和材料分析题中。</p>
+
+<h3>一句话记住本章</h3>
+
+<blockquote>时间序列分析的核心，是识别并建模观测值在时间维度上的依赖结构；而<strong>平稳性</strong>，是这座大厦唯一不能动摇的地基。</blockquote>
+
+<hr>
+
+<hr>
+
+<a id="sec1"></a>
+<h2>§1 时间序列数据的类型、可视化与预处理</h2>
+
+<p><strong>重要性</strong>：★ 了解</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：拿到数据第一步做什么？如何区分数据类型？</li><li><strong>三种数据类型</strong>：横截面数据（同一时点多个体）、时间序列数据（同一个体多时点）、面板数据（多个体多时点）</li><li><strong>可视化工具</strong>：时序图（趋势+季节性）、季节图（周期性模式）、密度图（分布形态）</li><li><strong>数据预处理</strong>：对数变换（稳定方差）、差分（去趋势）、季节调整</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>三种数据类型：一张身份证就够了</h3>
+
+<p>在计量经济学中，数据按照"个体维度"和"时间维度"的组合，分为三种类型。区分它们的诀窍是：<strong>问两个问题——有几个个体？有几个时点？</strong></p>
+
+<p><strong>横截面数据（Cross-sectional Data）</strong>：多个个体，一个时点。比如2024年所有A股上市公司的年报数据。分析目标是找个体间的差异来源——为什么有的公司利润高，有的低？工具是经典OLS回归，核心假设是观测独立同分布。</p>
+
+<p><strong>时间序列数据（Time Series Data）</strong>：一个个体，多个时点。比如上证指数2000年1月到2024年12月的月度收盘价。分析目标是找时间维度上的动态规律——过去的涨跌能预测未来吗？工具是ARMA类模型，核心假设是<strong>平稳性</strong>。</p>
+
+<p><strong>面板数据（Panel Data）</strong>：多个个体，多个时点。比如2000-2024年所有A股上市公司的年度财务数据。它综合了横截面和时间序列两个维度的信息，是本书第8章的主题。</p>
+
+<h3>可视化：三张图看透一个序列</h3>
+
+<p>拿到一个时间序列，不要急着建模。先画三张图：</p>
+
+<p><strong>时序图（Time Series Plot）</strong>：横轴是时间，纵轴是变量取值。时序图回答：序列有没有趋势？有没有季节性？有没有异常跳跃？比如中国CPI的时序图会显示出明显的季节性——每年春节前上涨，节后回落。</p>
+
+<p><strong>季节图（Seasonal Plot）</strong>：把每一年的数据叠在一起画。季节图专门用来暴露周期性模式。比如航空旅客量，每年7-8月和1-2月出现高峰，这是暑假和春运的痕迹。</p>
+
+<p><strong>密度图（Density Plot）</strong>：看变量的分布形态。金融收益率通常呈现"尖峰厚尾"——极端值比正态分布预测的多得多。这个特征后来催生了第6章的波动率模型。</p>
+
+<h3>数据预处理的逻辑</h3>
+
+<p>为什么需要预处理？因为原始数据往往不满足平稳性假设。三种最常见的预处理：</p>
+
+<ul><li><strong>对数变换</strong> $y_t^* = \ln(y_t)$：当数据波动幅度随水平值增大而增大时（金融价格数据常见），取对数可以稳定方差。</li><li><strong>差分</strong> $\Delta y_t = y_t - y_{t-1}$：当序列有随机趋势时，一阶差分可以去除趋势，使序列变平稳。股价指数取对数差分就是常用的对数收益率。</li><li><strong>季节调整</strong>：去除数据中的周期性成分，让趋势和周期性分离。常用方法包括X-13ARIMA-SEATS。</li></ul>
+
+<p><strong>认知转变</strong>：预处理不是"篡改数据"，而是<strong>把数据中不满足模型假设的成分剥离出去</strong>。理解这一点，你就不会对"为什么要把数据变来变去"感到困惑——模型是工具，数据要适配工具，而不是反过来。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec2"></a>
+<h2>§2 平稳性：时间序列分析的基石 ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第2题直接相关）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：为什么平稳性如此重要？因为非平稳序列的统计推断全部失效（伪回归、t检验不服从标准分布）。</li><li><strong>严平稳（Strict Stationarity）</strong>：联合概率分布在时间平移下不变——极其严格，现实中几乎无法验证。</li><li><strong>弱平稳（Covariance Stationarity）</strong>：均值常数 + 方差常数 + 自协方差仅依赖于滞后阶数——可操作、可检验。</li><li><strong>关键辨析</strong>：严平稳 ⇒ 弱平稳（若二阶矩存在）；弱平稳 ⇏ 严平稳（除非是高斯过程）。</li><li><strong>地位</strong>：本章最核心概念，直接影响第3章单位根检验和第5章协整分析。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>为什么平稳性如此重要？</h3>
+
+<p>我们先不忙着看数学定义。先理解一个问题：<strong>为什么非平稳序列不能用常规方法分析？</strong></p>
+
+<p>假设你用OLS跑了一个回归：$y_t = \beta_0 + \beta_1 x_t + u_t$，得到了 $\hat{\beta}_1 = 0.8$，t统计量高达5.2，R-squared 高达0.95。你欣喜若狂——这结果太漂亮了！但慢着——如果 $y_t$ 和 $x_t$ 都是非平稳序列（比如都是带趋势的随机游走），那么这个"漂亮"的结果可能是彻头彻尾的<strong>伪回归</strong>（spurious regression）。</p>
+
+<p>为什么？直觉上，两个都在"上涨"的序列，即使它们之间没有任何经济关系，你也能跑出一个显著的回归系数。就像中国GDP和喜马拉雅山的高度都在"增长"，但它们显然无关。在统计层面，非平稳序列的样本矩（均值、方差、协方差）依赖于时间，我们无法用一个固定参数来描述数据的生成过程。更致命的是，在大样本理论中，非平稳序列的t统计量<strong>不服从标准正态分布</strong>，所以常规的显著性判断全部失效。</p>
+
+<p>平稳性的认知意义（Dr.YAN REFINE原则）：<strong>平稳性假设让我们可以用有限个参数来描述无限长的数据生成过程。</strong> 如果序列不平稳，意味着数据的"游戏规则"在随时间改变——今天的规则和十年前不一样，那你用过去数据估计的参数，凭什么用来预测未来？平稳性说白了就是：<strong>数据的统计规律不随时间改变</strong>。</p>
+
+<h3>严平稳（Strict Stationarity）：最苛刻的定义</h3>
+
+<p>严平稳的定义直截了当：<strong>联合概率分布在时间平移下不变。</strong></p>
+
+<p>用数学语言：对于时间序列 $\{y_t\}$，任取 $k$ 个时点 $t_1, t_2, \ldots, t_k$ 和任意平移量 $m$，如果</p>
+
+<div class="math-p">$$F(y_{t_1}, y_{t_2}, \ldots, y_{t_k}) = F(y_{t_1-m}, y_{t_2-m}, \ldots, y_{t_k-m})$$</div>
+
+<p>始终成立，则称该序列为<strong>严平稳</strong>。</p>
+
+<p>这什么意思？意思是：序列在任意时刻的"面貌"，在统计意义上完全一样。不管你切取哪一段，它的概率结构都是同一个模具印出来的。</p>
+
+<p>严平稳的约束有多强？它要求<strong>整个联合分布</strong>的每一阶矩（如果存在）都不随时间变化——不仅是均值和方差，还包括偏度、峰度，以及所有更高阶的依赖结构。现实中，你几乎不可能验证一个经济或金融序列是否满足严平稳——因为我们根本没有办法知道它的真实联合分布。</p>
+
+<h3>弱平稳（Covariance Stationarity）：可操作的定义</h3>
+
+<p>严平稳太难验证了，计量经济学家做了一个聪明的妥协：<strong>如果我不能验证整个分布不变，那我至少检验均值和协方差结构是否不变。</strong> 这就是弱平稳（也叫协方差平稳、宽平稳）。</p>
+
+<p>弱平稳需要同时满足三个条件：</p>
+
+<div class="math-p"><strong>条件一：均值不随时间变化。</strong> $$E(y_t) = \mu, \quad \forall t$$ 直觉：序列围绕一个固定的"水平线"波动，不能有向上的趋势或向下的漂移。</div>
+
+<div class="math-p"><strong>条件二：方差不随时间变化。</strong> $$Var(y_t) = E[(y_t - \mu)^2] = \gamma_0 < \infty, \quad \forall t$$ 直觉：波动的"剧烈程度"恒定，不能有时剧烈有时平静（如果方差有变化，那就是第6章要讲的波动率聚集，GARCH模型的地盘）。</div>
+
+<div class="math-p"><strong>条件三：自协方差只依赖于滞后阶数，不依赖于时间点。</strong> $$Cov(y_t, y_{t-k}) = \gamma_k, \quad \forall t$$ 直觉：$y_t$ 和 $y_{t-1}$ 之间的相关程度，在2010年和在2020年应该是一样的。这个条件的深层含义是——数据的依赖结构是"平移不变"的。</div>
+
+<h3>严平稳和弱平稳的关系：一道必考的辨析题</h3>
+
+<p><strong>关键结论（务必记住）</strong>：</p>
+
+<ol><li>**严平稳 $\Rightarrow$ 弱平稳<strong>，但前提是</strong>二阶矩存在**。如果严平稳序列的方差是无穷大（比如某些厚尾分布），那它不满足弱平稳的第二个条件。</li></ol>
+
+<ol><li>**弱平稳 $\nRightarrow$ 严平稳<strong>。这是考试重点。弱平稳只约束了前两阶矩，但更高阶的依赖结构可以随时间变化。除非——序列是</strong>高斯过程**（即任意有限维联合分布都是多元正态分布）。对于高斯过程，前两阶矩完全决定了整个分布，因此弱平稳和严平稳等价。</li></ol>
+
+<p><strong>一个具体反例</strong>：考虑如下序列：</p>
+<ul><li>在 $t$ 为奇数时，$y_t \sim N(0,1)$（标准正态）</li><li>在 $t$ 为偶数时，$y_t = \pm 1$，各以概率 $1/2$ 取值</li></ul>
+
+<p>这个序列满足 $E(y_t) = 0$，$Var(y_t) = 1$，$Cov(y_t, y_{t-k}) = 0$（$k \neq 0$）。所以它是弱平稳的（实际上还是白噪声！）。但它不是严平稳的——因为奇数位置的边缘分布（正态）和偶数位置的边缘分布（两点分布）完全不同，联合分布在时间平移下会改变。<strong>这就是样卷第2题的核心逻辑：白噪声不一定是严平稳。</strong></p>
+
+<h3>平稳性的三种等价表述</h3>
+
+<p>除了上面用均值、方差、自协方差表述的定义外，弱平稳还有两种重要的等价表述：</p>
+
+<p><strong>表述二：自相关函数表述。</strong> 弱平稳意味着自相关函数 $\rho_k$ 只依赖于滞后阶数 $k$，不依赖于时间 $t$。这是我们在§4中画ACF图的理论前提——如果序列不平稳，ACF图就没有稳定的解释。</p>
+
+<p><strong>表述三：Wold分解表述。</strong> 任何弱平稳序列都可以表示为白噪声的无穷阶滑动平均（Wold定理，第2章会详细讲解）。这给了我们一个统一的建模框架：所有平稳序列都可以理解为"白噪声通过一个线性滤波器"。</p>
+
+<h3>常见非平稳模式：TS vs DS——一个政治经济学式的分歧</h3>
+
+<p>实际数据不平稳，通常有两种原因。区分它们不是一个纯学术问题——它决定了你应该怎么"治"不平稳。</p>
+
+<div class="math-p"><strong>趋势平稳（Trend Stationary, TS）</strong>： $$y_t = \alpha + \beta t + u_t$$ 其中 $u_t$ 是平稳的（比如ARMA过程）。序列有一个确定性的时间趋势 $\beta t$。<strong>治疗方法</strong>：去趋势（detrending），即从 $y_t$ 中减去估计的趋势项。去趋势后的残差就是平稳序列。</div>
+
+<div class="math-p"><strong>差分平稳（Difference Stationary, DS）</strong>： $$y_t = y_{t-1} + \varepsilon_t$$ 即随机游走。序列没有确定趋势，但有一个<strong>随机趋势</strong>——每一次冲击 $\varepsilon_t$ 对序列的影响是永久的（单位根的含义）。<strong>治疗方法</strong>：差分。$\Delta y_t = y_t - y_{t-1} = \varepsilon_t$ 就是平稳的。</div>
+
+<p>TS和DS之争，本质上是一个经济学问题：经济受到冲击后，是会恢复到原来的趋势线（TS视角），还是会永久性地改变轨迹（DS视角）？1982年Nelson和Plosser发现大多数宏观经济序列是DS而非TS——这个发现改变了宏观经济学对经济周期的理解。</p>
+
+<h3>Stata实操：用时序图初步判断平稳性</h3>
+
+<p>在进入正式检验之前，画时序图是判断平稳性最直观的方法。</p>
+
+<pre class="stata-code"><code>* === 数据准备：加载上证指数月度数据 ===
+* 假设数据文件为 sh_index.dta，包含变量 month（月度日期）和 close（收盘价）
+use "E:\第二学期内容\学习资料html构建 - 金融计量\inputs\sh_index.dta", clear
+
+* 声明时间序列结构（假设month是Stata的月度格式）
+tsset month, monthly
+
+* 画原始收盘价的时序图
+tsline close, title("上证指数收盘价（原始序列）") ///
+    ytitle("收盘价") xtitle("时间") ///
+    note("非平稳特征：明显趋势 + 可能的波动率聚集")
+
+* 画对数收益率的时序图（一阶对数差分）
+gen ln_close = ln(close)
+gen ret = D.ln_close   // D. 表示一阶差分
+tsline ret, title("上证指数对数收益率") ///
+    ytitle("收益率") xtitle("时间") ///
+    note("平稳特征：围绕0波动，没有明显趋势")</code></pre>
+
+<p><strong>读图要点</strong>：平稳序列的时序图呈现"一根水平管子"——数据围绕一个固定水平上下波动，波动幅度大致恒定。非平稳序列则出现明显的漂移、趋势或波动幅度变化。但时序图只是初步判断，正式检验需要用到第3章的单位根检验（ADF、KPSS等）。</p>
+
+<p><strong>认知转变</strong>：学会区分TS和DS，你就掌握了"如何对不平稳序列用对药"的核心技能。趋势平稳就去趋势，差分平稳就做差分。用错了方法，要么去不掉非平稳性（对DS用去趋势），要么制造出虚假的MA结构（对TS过度差分）。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec3"></a>
+<h2>§3 白噪声过程——最基础的时间序列模型</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第2题：白噪声是否为严格平稳）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：什么样的序列是"完全不可预测"的？白噪声就是时间序列中的"纯噪声"。</li><li><strong>定义</strong>：均值为常数、方差为常数、自协方差为零（任意滞后阶数）。</li><li><strong>白噪声 vs 严平稳</strong>：白噪声满足弱平稳条件，但不一定满足严平稳。只有独立同分布白噪声（如高斯白噪声）才是严平稳的。</li><li><strong>白噪声检验</strong>：Ljung-Box Q 检验——判断残差是否为白噪声（模型充分性的关键检验）。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>白噪声：时间序列世界里的"纯噪声"</h3>
+
+<p>在物理世界里，白光是所有频率的光混合在一起的结果——它不偏向任何频率。类似地，在时间序列世界里，<strong>白噪声是不偏向任何历史信息的"纯随机"序列</strong>。它没有任何可预测的结构——今天的值不能帮你预测明天的值（除了告诉你它围绕均值波动）。</p>
+
+<p>白噪声的重要性在于它的双重身份：第一，它是<strong>最简单的平稳时间序列模型</strong>；第二，它是<strong>所有复杂模型的建筑砖块</strong>——AR、MA、ARMA模型，本质上都是用白噪声"搭建"出来的。理解白噪声，就像学化学先理解原子。</p>
+
+<h3>白噪声的三个条件：逐条讲解</h3>
+
+<div class="math-p"><strong>条件一：均值为零（或常数）。</strong> $$E(\varepsilon_t) = 0, \quad \forall t$$</div>
+
+<p>为什么是零？因为在建模中，我们通常把所有"可预测"的部分剥离到模型的结构项里（比如AR项），剩下不可预测的部分（误差）自然应该均值为零。如果误差均值不为零，说明模型系统性地低估或高估了——你这个模型还有改进空间。更一般地，如果以常数均值定义，则 $E(\varepsilon_t) = \mu$ 常数即可——但通常我们通过去均值将 $\mu$ 吸收到模型其他部分中。</p>
+
+<div class="math-p"><strong>条件二：方差为有限常数。</strong> $$Var(\varepsilon_t) = E(\varepsilon_t^2) = \sigma^2 < \infty, \quad \forall t$$</div>
+
+<p>这个条件说：波动的"能量"是有限的，且不随时间变化。如果方差可以无穷大，那什么统计推断都做不了。如果方差随时间变化（比如有时波动大有时波动小），那就进入了第6章波动率模型（ARCH/GARCH）的领地。</p>
+
+<div class="math-p"><strong>条件三：任意不同时点之间零自相关。</strong> $$Cov(\varepsilon_t, \varepsilon_{t-k}) = E(\varepsilon_t \varepsilon_{t-k}) = 0, \quad \forall k \neq 0$$</div>
+
+<p>这是白噪声最核心的特征：<strong>过去和现在没有任何线性关联</strong>。今天的冲击不能从昨天的冲击中预测——它是真正的"新信息"（innovation）。这个条件在建模中对应一个核心假设：模型把所有可预测的结构都提取干净了，剩下的残差应该是"崭新"的。</p>
+
+<h3>白噪声 = 弱平稳 + 零序列相关</h3>
+
+<p>把白噪声的三个条件和弱平稳的三个条件放在一起比较：</p>
+
+<table class="md-table"> <tr><th>条件</th><th>弱平稳</th><th>白噪声</th></tr> <tr><td>均值</td><td>常数 $\mu$（任意值）</td><td>零（或常数）</td></tr> <tr><td>方差</td><td>有限常数 $\gamma_0$</td><td>有限常数 $\sigma^2$</td></tr> <tr><td>自协方差</td><td>$\gamma_k = f(k)$，只依赖于 $k$，但 $f(k)$ 可以为非零</td><td>$\gamma_k = 0$, $\forall k \neq 0$</td></tr> </table>
+
+<p>关键洞察：<strong>白噪声 = 弱平稳 + "自协方差全部为零"这个额外约束。</strong> 弱平稳允许 $y_t$ 和 $y_{t-1}$ 之间存在相关性（AR(1)模型就是典型的弱平稳但非白噪声的例子），而白噪声要求这种相关性必须是零。</p>
+
+<p>反过来：<strong>弱平稳不一定无序列相关。</strong> 这是常被混淆的点。AR(1)过程 $y_t = 0.5 y_{t-1} + \varepsilon_t$ 是弱平稳的，但它有明显的序列相关——$y_t$ 和 $y_{t-1}$ 之间的相关系数为0.5。</p>
+
+<h3>三种"白"的程度：高斯白噪声 vs 独立白噪声 vs 一般白噪声</h3>
+
+<p>白噪声概念内部也有层次之分。从"最白"到"比较白"：</p>
+
+<div class="math-p"><strong>高斯白噪声（Gaussian White Noise）</strong>： $$\varepsilon_t \sim i.i.d. N(0, \sigma^2)$$ 独立 + 同分布 + 正态分布。这是最"强"的白噪声。"独立"意味着任何形式的依赖都不存在（不仅是线性相关，连非线性依赖都没有）；"同分布"意味着每个时刻来自完全相同的概率分布；"正态"意味着分布形状已知。<strong>高斯白噪声一定是严平稳的</strong>——因为i.i.d.天然满足联合分布在时间平移下不变。</div>
+
+<div class="math-p"><strong>独立白噪声（Independent White Noise）</strong>： $$\varepsilon_t \sim i.i.d. (0, \sigma^2)$$ 独立 + 同分布，但不一定是正态分布。比高斯白噪声弱了一步：分布形状可以未知，但独立性和同分布性保证了严平稳。</div>
+
+<p><strong>一般白噪声（White Noise）</strong>： 只满足三个条件：零均值、常数方差、零序列相关。<strong>不要求独立，不要求同分布。</strong> 这是最"弱"的白噪声概念。一般白噪声满足弱平稳，但<strong>不一定满足严平稳</strong>。</p>
+
+<h3>为什么"白噪声一定是严平稳"是错的？——考试核心考点</h3>
+
+<p>这是样卷判断题第2题的直接考点。请务必理解透彻。</p>
+
+<p>白噪声的三个条件（零均值、常数方差、零序列相关）只约束了<strong>序列的前两阶矩</strong>。它们没有对序列的<strong>高阶矩结构</strong>（偏度、峰度、分位数等）和<strong>非线性依赖结构</strong>施加任何约束。</p>
+
+<p>反例：考虑如下序列 $\{\varepsilon_t\}$——</p>
+<ul><li>当 $t$ 是奇数时，$\varepsilon_t \sim N(0, 1)$</li><li>当 $t$ 是偶数时，$\varepsilon_t$ 以 $1/2$ 概率取 $+1$，以 $1/2$ 概率取 $-1$</li></ul>
+
+<p>检查白噪声条件：</p>
+<ul><li>$E(\varepsilon_t) = 0$ ✓</li><li>$Var(\varepsilon_t) = 1$ ✓</li><li>$Cov(\varepsilon_t, \varepsilon_{t-k}) = 0$（各时刻不相关） ✓</li></ul>
+
+<p>所以它是一个白噪声。但它不是严平稳的——因为 $\varepsilon_1$ 和 $\varepsilon_2$ 来自不同分布，联合分布在平移一个单位后会改变。<strong>记忆口诀：白噪声只管""前两阶"，管不了"更高阶"；严平稳要管"所有阶"。</strong></p>
+
+<h3>Ljung-Box Q检验：判断残差是否够"白"</h3>
+
+<p>建完模型后，你需要回答一个关键问题：残差是白噪声吗？如果是，说明模型已经把数据中的可预测结构全部提取干净了；如果不是，说明模型还有遗漏，需要加项或换模型。</p>
+
+<p><strong>Ljung-Box Q检验</strong>（即 <code>wntestq</code>）是最常用的白噪声检验。</p>
+
+<div class="math-p"><strong>假设设定</strong>： $$H_0: \rho_1 = \rho_2 = \cdots = \rho_k = 0 \quad \text{（序列是白噪声）}$$ $$H_1: \text{至少存在某个 } \rho_j \neq 0 \quad \text{（序列不是白噪声）}$$</div>
+
+<div class="math-p"><strong>检验统计量</strong>： $$Q_{LB} = T(T+2) \sum_{l=1}^{k} \frac{\hat{\rho}_l^2}{T-l} \xrightarrow{d} \chi^2(k)$$</div>
+
+<p>其中 $T$ 是样本量，$k$ 是检验的滞后阶数，$\hat{\rho}_l$ 是第 $l$ 阶样本自相关系数。直觉上：如果所有真实自相关都是零，那么样本自相关的平方和应该很小；如果它很大（超过卡方分布的临界值），说明不太可能是白噪声。</p>
+
+<p>Ljung-Box（1978）修正了Box-Pierce（1970）的原始统计量 $Q_{BP} = T\sum \hat{\rho}_l^2$，在分母加了 $T-l$ 的调整，使小样本下更接近卡方分布。在Stata中，<code>wntestq</code> 默认使用LB版本。</p>
+
+<h3>Stata实操：白噪声检验</h3>
+
+<pre class="stata-code"><code>* === 白噪声检验完整示例 ===
+* 生成模拟数据：高斯白噪声
+clear
+set seed 20240625
+set obs 500
+gen t = _n
+tsset t
+
+* 生成标准正态白噪声
+gen wn = rnormal(0, 1)
+
+* 生成AR(1)过程（非白噪声，用于对比）
+gen ar1 = 0
+replace ar1 = rnormal(0, 1) if _n == 1
+replace ar1 = 0.7 * L.ar1 + rnormal(0, 1) if _n &gt; 1
+
+* --- 白噪声检验：wn序列 ---
+* Ljung-Box Q检验（默认滞后20阶）
+wntestq wn, lags(20)
+
+* 输出解读：
+* 如果 p值 &gt; 0.05 → 不拒绝H0，即序列可能是白噪声
+* 如果 p值 &lt; 0.05 → 拒绝H0，即序列不是白噪声
+
+* --- 白噪声检验：ar1序列 ---
+wntestq ar1, lags(20)
+* 预期：p值极低（&lt; 0.01），因为AR(1)有明显的序列相关
+
+* 配合 ACF 图直观判断
+ac wn, lags(20) title("白噪声的ACF：所有滞后阶数均在置信带内")
+ac ar1, lags(20) title("AR(1)的ACF：缓慢衰减，明显超出置信带")</code></pre>
+
+<p><strong>结果解读规则</strong>：对于白噪声，ACF图上所有滞后阶数的自相关系数都应落在 $\pm 1.96/\sqrt{T}$ 的95%置信带内；Ljung-Box检验的p值应大于0.05。如果任何一个条件不满足，你就有了"序列不是白噪声"的证据。</p>
+
+<h3>白噪声在建模中的认知意义</h3>
+
+<p>白噪声是模型诊断的"健康体检报告"。建完模型后，我们检查残差是否为白噪声，本质上是问：<strong>"我的模型还有没有遗漏的可预测信息？"</strong> 如果残差不是白噪声，意味着残差中还有可以被历史信息预测的结构——你的模型不够好，需要重新设定。如果残差是白噪声，意味着你已经提取了数据中所有线性可预测的信息，剩下的确实是"真正的意外"。</p>
+
+<p>这个逻辑的认知转变在于：<strong>一个好的模型，不是"预测得很准"的模型，而是"残差找不出规律"的模型。</strong> 因为如果残差还有规律，说明你把本来可以预测的东西留在了残差里——这是一种浪费。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec4"></a>
+<h2>§4 自相关函数（ACF）与偏自相关函数（PACF）</h2>
+
+<p><strong>重要性</strong>：★★★ 核心（模型识别的基础工具）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：拿到一个时间序列，如何量化它在时间上的依赖结构？</li><li><strong>ACF（自相关函数）</strong>：度量 $y_t$ 与 $y_{t-k}$ 之间的线性相关程度，控制中间变量的影响</li><li><strong>PACF（偏自相关函数）</strong>：度量 $y_t$ 与 $y_{t-k}$ 之间的直接线性相关，排除中间变量 $y_{t-1},\ldots,y_{t-k+1}$ 的影响</li><li><strong>核心用途</strong>：ACF 和 PACF 的截尾/拖尾模式是 ARMA 模型识别的核心依据</li><li><strong>地位</strong>：连接平稳性概念与具体建模的关键桥梁</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>问题动机：你如何"测量"时间上的依赖？</h3>
+
+<p>有了平稳性和白噪声的概念，下一个问题是：<strong>如果你面前有一个平稳序列，你如何量化它"过去"和"现在"之间的关联强度？</strong></p>
+
+<p>这就像你想知道一个人的今天和昨天有多像：昨天的行为能在多大程度上解释今天的行为？一周前的行为呢？一个月前的呢？ACF和PACF就是回答这类问题的"测量工具"。</p>
+
+<h3>从协方差到自相关：步进式推导</h3>
+
+<p><strong>第一步：自协方差——度量"同步偏离"的程度。</strong></p>
+
+<div class="math-p">对于平稳序列 $y_t$，定义第 $k$ 阶自协方差： $$\gamma_k = Cov(y_t, y_{t-k}) = E[(y_t - \mu)(y_{t-k} - \mu)]$$</div>
+
+<p>直觉：如果 $y_t$ 高于均值时，$y_{t-k}$ 也倾向于高于均值，那么乘积的期望为正 → 正自协方差；如果 $y_t$ 高于均值时 $y_{t-k}$ 低于均值，则为负自协方差。</p>
+
+<p>注意：由于平稳性，$\gamma_k$ 只依赖于间隔 $k$，不依赖于 $t$。$\gamma_0 = Var(y_t)$ 就是方差本身。对称性告诉我们 $\gamma_k = \gamma_{-k}$——$y_t$ 和 $y_{t-3}$ 的关系，与 $y_t$ 和 $y_{t+3}$ 的关系在强度上相同。</p>
+
+<p><strong>第二步：自相关系数——把协方差标准化。</strong></p>
+
+<p>协方差有个讨厌的问题：它的数值大小受变量量纲影响。我们需要一个"标度不变"的度量——这就是自相关系数（Autocorrelation Coefficient）：</p>
+
+<div class="math-p">$$\rho_k = \frac{Cov(y_t, y_{t-k})}{Var(y_t)} = \frac{\gamma_k}{\gamma_0}$$</div>
+
+<p>由于 $\gamma_0 \geq |\gamma_k|$（Cauchy-Schwarz不等式），我们有 $-1 \leq \rho_k \leq 1$。$\rho_0 = 1$（自己和自己的相关当然是1）。$\rho_k = \rho_{-k}$（对称性）。</p>
+
+<p><strong>第三步：自相关函数——看"记忆衰减"的模式。</strong></p>
+
+<p>把 $\rho_k$ 作为 $k$ 的函数画出来，就是<strong>自相关函数</strong>（Autocorrelation Function, ACF）。它是时间序列分析中最重要的诊断工具之一。</p>
+
+<p>ACF图回答的核心问题：<strong>序列的"记忆"有多长？</strong> $\rho_1$ 大说明相邻观测强相关；$\rho_{10}$ 仍然显著说明"记性"很长。不同的衰减模式（指数衰减、震荡衰减、突然截断）对应不同的数据生成过程——这正是§5中模型识别的依据。</p>
+
+<h3>样本自相关函数（SACF）：用数据估计 $\rho_k$</h3>
+
+<p>在现实中，你只有样本数据，需要估计 $\rho_k$。</p>
+
+<div class="math-p"><strong>样本自协方差</strong>： $$\hat{\gamma}_k = \frac{1}{T} \sum_{t=k+1}^{T} (y_t - \bar{y})(y_{t-k} - \bar{y}), \quad \bar{y} = \frac{1}{T}\sum_{t=1}^{T} y_t$$</div>
+
+<p>注意分母是 $T$ 而非 $T-k$——这使得 $\hat{\gamma}_k$ 的协方差矩阵正定，有利于后续计算。</p>
+
+<div class="math-p"><strong>样本自相关系数</strong>： $$\hat{\rho}_k = \frac{\hat{\gamma}_k}{\hat{\gamma}_0}$$</div>
+
+<div class="math-p"><strong>关键统计性质</strong>：在原假设 $H_0: \rho_k = 0$ 下（即序列在滞后 $k$ 处没有自相关），Bartlett公式给出： $$\hat{\rho}_k \xrightarrow{approx} N\left(0, \frac{1}{T}\right)$$</div>
+
+<p>因此，95%的置信带约为 $\pm 1.96/\sqrt{T}$。在ACF图上，落在置信带外的 $\hat{\rho}_k$ 被认为是<strong>统计显著非零</strong>的。这个简单的规则是阅读ACF图的基础。</p>
+
+<h3>偏自相关函数（PACF）：排除"中间人"的干扰</h3>
+
+<p>ACF有一个重要的局限：它度量的是总相关，包含了间接效应。</p>
+
+<p>考虑一个AR(1)过程：$y_t = 0.8 y_{t-1} + \varepsilon_t$。那么 $\rho_1 = 0.8$ 反映的是 $y_t$ 和 $y_{t-1}$ 的直接关系。但 $\rho_2$ 也会显著非零（大约 $0.8^2 = 0.64$），这是因为 $y_t$ 和 $y_{t-2}$ 虽然<strong>没有直接关系</strong>（在AR(1)模型中，给定 $y_{t-1}$，$y_t$ 和 $y_{t-2}$ 是独立的），但通过 $y_{t-1}$ 这条"中间路径"产生了间接关联。</p>
+
+<p>偏自相关函数（Partial Autocorrelation Function, PACF）就是来解决这个问题的。第 $k$ 阶偏自相关系数 $\phi_{kk}$ 度量的是：**在排除了中间变量 $y_{t-1}, y_{t-2}, \ldots, y_{t-k+1}$ 的线性影响之后，$y_t$ 和 $y_{t-k}$ 之间还剩多少"纯粹"的线性关联。**</p>
+
+<div class="math-p"><strong>计算方式</strong>：$\phi_{kk}$ 是以下回归中 $y_{t-k}$ 的最后一个系数： $$y_t = \phi_{k1} y_{t-1} + \phi_{k2} y_{t-2} + \cdots + \phi_{kk} y_{t-k} + e_t$$</div>
+
+<p>也就是说，把 $y_t$ 对 $k$ 个滞后项做回归，最后一个滞后项的回归系数就是第 $k$ 阶偏自相关系数。</p>
+
+<p>对于AR(1)过程：$\phi_{11} = 0.8$，$\phi_{22} = 0$（因为排除了 $y_{t-1}$ 后，$y_t$ 和 $y_{t-2}$ 没有直接关联）。这就是PACF的真正价值——它可以<strong>切断间接路径，只保留直接通道</strong>。</p>
+
+<h3>Yule-Walker方程：连接ACF和PACF的桥梁</h3>
+
+<p>偏自相关系数可以通过Yule-Walker方程从自相关系数计算。对于AR(p)模型，Yule-Walker方程组为：</p>
+
+<div class="math-p">$$\begin{bmatrix} 1 & \rho_1 & \rho_2 & \cdots & \rho_{p-1} \\ \rho_1 & 1 & \rho_1 & \cdots & \rho_{p-2} \\ \rho_2 & \rho_1 & 1 & \cdots & \rho_{p-3} \\ \vdots & \vdots & \vdots & \ddots & \vdots \\ \rho_{p-1} & \rho_{p-2} & \rho_{p-3} & \cdots & 1 \end{bmatrix} \begin{bmatrix} \phi_{p1} \\ \phi_{p2} \\ \phi_{p3} \\ \vdots \\ \phi_{pp} \end{bmatrix} = \begin{bmatrix} \rho_1 \\ \rho_2 \\ \rho_3 \\ \vdots \\ \rho_p \end{bmatrix}$$</div>
+
+<p>解这个方程组得到的 $\phi_{pp}$ 就是第 $p$ 阶偏自相关系数。注意这个矩阵是Toeplitz矩阵（每条对角线元素相同），可以用Levinson-Durbin递推算法高效求解。</p>
+
+<p>对于AR(1)：只需要一个方程：$1 \cdot \phi_{11} = \rho_1$，所以 $\phi_{11} = \rho_1$——这是PACF和ACF在滞后1阶重合的唯一情况。</p>
+
+<h3>ACF和PACF的截尾/拖尾模式：模型识别的核心</h3>
+
+<p>这是ARMA建模中最核心的识别规则。务必记住：</p>
+
+<table class="md-table"> <tr><th>模型</th><th>ACF</th><th>PACF</th></tr> <tr><td>AR(p)</td><td><b>拖尾</b>（指数衰减或正弦衰减，永不截断）</td><td><b>截尾</b>（滞后 p 阶后全部为零）</td></tr> <tr><td>MA(q)</td><td><b>截尾</b>（滞后 q 阶后全部为零）</td><td><b>拖尾</b>（指数衰减或正弦衰减）</td></tr> <tr><td>ARMA(p,q)</td><td><b>拖尾</b></td><td><b>拖尾</b></td></tr> </table>
+
+<p><strong>直觉解释</strong>：</p>
+<ul><li>AR(p)模型中，$y_t$ 只直接依赖于 $y_{t-1}, \ldots, y_{t-p}$，所以PACF在p阶后截尾——排除中间变量后，$y_t$ 和 $y_{t-p-1}$ 没有直接关系。但ACF拖尾是因为间接效应：$y_t$ 通过 $y_{t-1}$ 影响 $y_{t-2}$，再影响 $y_{t-3}$……形成一条永不截断的依赖链。</li><li>MA(q)模型中，$y_t$ 只直接依赖于最近的 $q+1$ 个冲击（$\varepsilon_t, \varepsilon_{t-1}, \ldots, \varepsilon_{t-q}$），所以ACF在q阶后截尾——间隔超过q的观测之间没有重叠的冲击。但PACF拖尾是因为AR(∞)表示中的各个滞后系数缓慢衰减。</li></ul>
+
+<p><strong>实操建议</strong>：拿到ACF和PACF图后，先看PACF——它在哪里截尾决定了AR的阶数；再看ACF——它在哪里截尾决定了MA的阶数。如果两个都拖尾，考虑ARMA模型。如果两个都截尾……恭喜你，数据可能是白噪声。</p>
+
+<h3>Stata实操：画ACF和PACF图</h3>
+
+<pre class="stata-code"><code>* === ACF/PACF 分析与模型识别 ===
+* 使用模拟数据进行演示
+clear
+set seed 20240625
+set obs 300
+gen t = _n
+tsset t
+
+* --- 生成AR(2)过程：y_t = 0.6 y_{t-1} - 0.3 y_{t-2} + e_t ---
+gen e = rnormal(0, 1)
+gen y_ar2 = 0
+replace y_ar2 = 0.6 * L.y_ar2 - 0.3 * L2.y_ar2 + e if _n &gt; 2
+
+* --- 生成MA(1)过程：y_t = e_t + 0.7 e_{t-1} ---
+gen y_ma1 = e + 0.7 * L.e
+
+* --- AR(2)的ACF和PACF ---
+* PACF预期：滞后1和2显著，3开始截尾
+ac y_ar2, lags(20) title("AR(2)的ACF：拖尾（指数衰减叠加震荡）") ///
+    ytitle("自相关系数") note("预期：缓慢衰减，不截断")
+pac y_ar2, lags(20) title("AR(2)的PACF：2阶截尾") ///
+    ytitle("偏自相关系数") note("预期：滞后2阶之后均在置信带内")
+
+* --- MA(1)的ACF和PACF ---
+* ACF预期：滞后1显著，2开始截尾
+ac y_ma1, lags(20) title("MA(1)的ACF：1阶截尾") ///
+    ytitle("自相关系数") note("预期：只有滞后1阶显著")
+pac y_ma1, lags(20) title("MA(1)的PACF：拖尾（指数衰减）") ///
+    ytitle("偏自相关系数") note("预期：指数衰减但不截断")
+
+* --- corrgram：同时输出数值和图形 ---
+corrgram y_ar2, lags(20)
+* corrgram 输出包括：滞后阶数、ACF值、PACF值、Q统计量、p值
+* 如果p值持续小于0.05 → 序列不是白噪声（存在自相关结构）
+* 观察ACF列 → 判断MA阶数（截尾位置）
+* 观察PACF列 → 判断AR阶数（截尾位置）</code></pre>
+
+<p><strong>读图口诀</strong>：</p>
+<ul><li><strong>"AR看偏，MA看自"</strong>：PACF截尾选AR，ACF截尾选MA。</li><li><strong>"截尾是断崖，拖尾是滑梯"</strong>：截尾意味着从某个滞后开始所有系数突然掉进置信带；拖尾意味着系数缓慢衰减，像滑滑梯。</li><li><strong>"双双拖尾ARMA"</strong>：两者都拖尾时，你需要ARMA模型——阶数选择则需要结合信息准则（AIC/BIC，见第2章）。</li></ul>
+
+<h3>ACF/PACF的认知意义</h3>
+
+<p>ACF和PACF是时间序列分析的"CT扫描仪"。在建模之前，它们告诉你数据的内部结构长什么样——有没有自相关、自相关的模式是什么、记忆有多长。在建模之后，它们帮你说"诊断"模型是否充分——残差的ACF是否全部落在置信带内。</p>
+
+<p><strong>认知转变</strong>：在没有ACF/PACF之前，你对序列的依赖结构只有模糊的直觉（"最近的观测好像影响比较大"）。有了这两个工具，你可以精确地说："序列在滞后3阶有一个显著的正自相关，但偏自相关在滞后2阶后截尾——这可能是一个AR(2)过程。" 从定性直觉到定量诊断，这就是ACF/PACF带来的认知飞跃。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec5"></a>
+<h2>§5 时间序列基本模型导览</h2>
+
+<p><strong>重要性</strong>：★★ 重要（承上启下，连接第2章）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：有了 ACF/PACF 工具，如何建立正式的统计模型？</li><li><strong>AR(p) 模型</strong>：$y_t$ 用自身过去值解释——ACF 拖尾、PACF p 阶截尾</li><li><strong>MA(q) 模型</strong>：$y_t$ 用过去冲击解释——ACF q 阶截尾、PACF 拖尾</li><li><strong>ARMA(p,q) 模型</strong>：结合二者——ACF 和 PACF 均拖尾</li><li><strong>地位</strong>：本章只做概念导览，第2章将深入每个模型的统计性质、估计与预测</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>从数据特征到数学模型</h3>
+
+<p>§4告诉我们如何用ACF/PACF"读取"数据的依赖结构。§5回答下一步：<strong>你能不能用数学模型把这个依赖结构"写"出来？</strong></p>
+
+<p>ARMA家族（AR、MA、ARMA）是线性时间序列分析最核心的模型体系。这一节我们只做概念导览——了解每个模型"长什么样"、"有什么直觉"、"如何从ACF/PACF识别"。第2章将深入统计性质、估计方法和诊断检验。</p>
+
+<h3>MA(q)模型：用"过去的新信息"解释现在</h3>
+
+<div class="math-p"><strong>模型形式</strong>： $$y_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \theta_2 \varepsilon_{t-2} + \cdots + \theta_q \varepsilon_{t-q}$$</div>
+
+<p>其中 $\varepsilon_t$ 是白噪声。</p>
+
+<p><strong>直觉</strong>：MA模型的核心思想是——当前观测值是最近几次"意外"（冲击、新信息）的加权平均。用金融语言：今天的收益率由今天的新信息、昨天的新信息、前天的新信息……共同决定。$\theta$ 系数反映的是冲击的"影响力持续时间"：如果 $\theta_1 = 0.5$，意味着昨天的冲击到今天还有一半的影响。</p>
+
+<p><strong>ACF/PACF特征</strong>：ACF在滞后 $q$ 阶后截尾（因为 $y_t$ 和 $y_{t-q-1}$ 之间没有重叠的冲击）；PACF拖尾（呈指数或正弦衰减）。</p>
+
+<p><strong>为什么叫"滑动平均"</strong>：这个名称容易引起误解——$y_t$ 并不是 $\varepsilon$ 的简单平均（$\theta$ 系数之和通常不为1）。更准确的理解是：$y_t$ 是白噪声序列的一个"滑动加权和"（moving weighted sum），是一种<strong>线性滤波</strong>。</p>
+
+<h3>AR(p)模型：用"自己的过去"解释现在</h3>
+
+<div class="math-p"><strong>模型形式</strong>： $$y_t = c + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \cdots + \phi_p y_{t-p} + \varepsilon_t$$</div>
+
+<p><strong>直觉</strong>：AR模型的哲学是——<strong>"历史会重演，但不完全重演。"</strong> 今天的观测是过去观测的加权平均，外加一个完全不可预测的"惊喜" $\varepsilon_t$。$\phi$ 系数刻画的是"惯性"：$\phi_1 = 0.9$ 意味着如果昨天高于均值1个单位，今天倾向于高于均值0.9个单位——强大的惯性；$\phi_1 = 0.1$ ——很弱的惯性，序列几乎是白噪声。</p>
+
+<p><strong>ACF/PACF特征</strong>：PACF在滞后 $p$ 阶后截尾；ACF拖尾（指数衰减或正弦衰减）。</p>
+
+<p><strong>平稳性条件</strong>：AR(p)模型不自动平稳。平稳性要求特征方程 $1 - \phi_1 z - \phi_2 z^2 - \cdots - \phi_p z^p = 0$ 的所有根都在单位圆外。对于AR(1)$y_t = \phi y_{t-1} + \varepsilon_t$，条件简化为 $|\phi| < 1$。如果 $\phi = 1$，就成了随机游走——非平稳！</p>
+
+<h3>ARMA(p,q)模型：节俭原则的杰作</h3>
+
+<div class="math-p"><strong>模型形式</strong>： $$y_t = c + \phi_1 y_{t-1} + \cdots + \phi_p y_{t-p} + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \cdots + \theta_q \varepsilon_{t-q}$$</div>
+
+<p><strong>直觉</strong>：ARMA结合了AR和MA的优点——用AR部分刻画惯性（长期依赖结构），用MA部分刻画冲击的短期传导。为什么需要两种机制？因为现实数据的依赖结构往往比单纯的AR或MA更复杂。一个AR(1)可能需要很多阶才能拟合好的数据，用ARMA(1,1)也许就够了。</p>
+
+<p>这就是<strong>节俭原则</strong>（Parsimony Principle）：用尽可能少的参数，刻画尽可能丰富的动态结构。参数少 → 估计精度高 → 预测稳定性好。</p>
+
+<p><strong>ACF/PACF特征</strong>：两者都拖尾。这是区分ARMA和纯AR/纯MA的关键——如果ACF和PACF都在拖尾，说明AR和MA两种机制都在起作用。</p>
+
+<div class="math-p"><strong>滞后算子表示的统一框架</strong>：用滞后算子 $L$（满足 $L y_t = y_{t-1}$），ARMA(p,q)可以写成紧凑的形式： $$\phi(L) y_t = c + \theta(L) \varepsilon_t$$</div>
+
+<p>其中 $\phi(L) = 1 - \phi_1 L - \cdots - \phi_p L^p$，$\theta(L) = 1 + \theta_1 L + \cdots + \theta_q L^q$。这个框架统一了所有线性时间序列模型：AR(p)是 $\theta(L) = 1$ 的特例；MA(q)是 $\phi(L) = 1$ 的特例；白噪声是 $\phi(L) = \theta(L) = 1$ 的特例。</p>
+
+<h3>可逆性条件：MA模型的"身份翻转"</h3>
+
+<p>AR模型有平稳性条件，MA模型有<strong>可逆性条件</strong>。可逆性要求 $\theta(L)$ 的特征根在单位圆外（对MA(1)即 $|\theta| < 1$）。</p>
+
+<p><strong>直觉</strong>：可逆的MA模型可以改写为AR(∞)形式——即用无限个过去观测值来表达今天。这为什么重要？第一，只有可逆的MA模型，我们才能基于过去观测值唯一地"反推"出冲击 $\varepsilon_t$（否则同一个MA模型可能对应两种不同的冲击序列）。第二，可逆性保证了参数估计的唯一性。</p>
+
+<p>对于MA(1) $y_t = \varepsilon_t + \theta \varepsilon_{t-1}$，可逆条件 $|\theta| < 1$。如果 $|\theta| > 1$，虽然模型仍然平稳（ACF仍然截尾），但它的AR(∞)表示不收敛——无法用有限阶AR来近似，在应用中会产生识别问题。</p>
+
+<h3>Stata实操：模拟和对比三种模型</h3>
+
+<pre class="stata-code"><code>* === AR、MA、ARMA 模型模拟与ACF/PACF对比 ===
+clear
+set seed 20240625
+set obs 500
+gen t = _n
+tsset t
+
+* 生成白噪声冲击
+gen e = rnormal(0, 1)
+
+* --- AR(1): y_t = 0.8 y_{t-1} + e_t ---
+gen y_ar = 0
+replace y_ar = 0.8 * L.y_ar + e if _n &gt; 1
+
+* --- MA(1): y_t = e_t + 0.7 e_{t-1} ---
+gen y_ma = e + 0.7 * L.e
+
+* --- ARMA(1,1): y_t = 0.6 y_{t-1} + e_t + 0.4 e_{t-1} ---
+gen y_arma = 0
+replace y_arma = 0.6 * L.y_arma + e + 0.4 * L.e if _n &gt; 1
+
+* 对比三个序列的ACF和PACF
+* AR(1): PACF截尾(1阶) + ACF拖尾
+ac y_ar, lags(20) title("AR(1): ACF拖尾") name(g1, replace)
+pac y_ar, lags(20) title("AR(1): PACF截尾(1阶)") name(g2, replace)
+
+* MA(1): ACF截尾(1阶) + PACF拖尾
+ac y_ma, lags(20) title("MA(1): ACF截尾(1阶)") name(g3, replace)
+pac y_ma, lags(20) title("MA(1): PACF拖尾") name(g4, replace)
+
+* ARMA(1,1): 两者均拖尾
+ac y_arma, lags(20) title("ARMA(1,1): ACF拖尾") name(g5, replace)
+pac y_arma, lags(20) title("ARMA(1,1): PACF拖尾") name(g6, replace)
+
+* 组合显示
+graph combine g1 g2 g3 g4 g5 g6, rows(3) cols(2) ///
+    title("三种模型的ACF/PACF对比", size(large))</code></pre>
+
+<p><strong>认知转变</strong>：ARMA家族提供了一套完整的"语言"来描述时间序列的动态结构。学会了这套语言，你就不再只能说"这个序列好像有惯性"，而能精确地说"这个序列可以用ARMA(2,1)来刻画，它的AR根为0.7和-0.3，MA根为0.4"——从模糊的直觉到精确的数学模型，这是分析能力的质的飞跃。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec6"></a>
+<h2>§6 时间序列预测方法</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：建好模型后，如何预测未来？</li><li><strong>点预测</strong>：基于条件期望 $E(y_{t+h} | \mathcal{F}_t)$，最小化均方预测误差</li><li><strong>区间预测</strong>：预测值 ± 1.96 × 预测标准误</li><li><strong>预测评估</strong>：RMSE、MAE、MAPE；样本内 vs 样本外</li><li><strong>地位</strong>：预测是模型价值的最终体现，也是模型比较的重要维度</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>预测：模型价值的最终体现</h3>
+
+<p>所有建模工作的终极目的，几乎都可以归结为一个字：<strong>预测</strong>。你把数据拿来，识别了它的结构，估计了参数，诊断了残差——这一切努力，最终是为了回答一个问题：<strong>下一步会发生什么？</strong></p>
+
+<p>时间序列预测与横截面预测有本质的不同：在横截面中，你预测的是"如果给一个新个体的特征，它的因变量是多少"；在时间序列中，你预测的是"同一个体在未来时刻的值是多少"。后者的关键在于<strong>如何最优地利用历史信息</strong>。</p>
+
+<h3>条件期望：最优预测的数学基础</h3>
+
+<div class="math-p">在均方误差（MSE）损失函数下，最优预测是<strong>条件期望</strong>： $$\hat{y}_{T+h|T} = E(y_{T+h} | \mathcal{F}_T)$$</div>
+
+<p>其中 $\mathcal{F}_T$ 表示在时刻 $T$ 已知的所有历史信息（$y_T, y_{T-1}, y_{T-2}, \ldots$）。这个公式的直觉是：把所有已知信息都用上，给出"最可能"的未来值——条件期望恰好最小化了期望平方预测误差。</p>
+
+<div class="math-p">为什么是最小化MSE？因为对于任意预测 $\hat{y}$： $$E[(y_{T+h} - \hat{y})^2 | \mathcal{F}_T] = Var(y_{T+h} | \mathcal{F}_T) + [E(y_{T+h} | \mathcal{F}_T) - \hat{y}]^2$$</div>
+
+<p>右边第一项是不确定性（不可消除），第二项是偏差（可通过选择 $\hat{y} = E(y_{T+h}|\mathcal{F}_T)$ 消除为零）。所以条件期望确实最小化了MSE。</p>
+
+<h3>AR(1)的预测：推导每一步</h3>
+
+<p>考虑AR(1)模型：$y_t = c + \phi y_{t-1} + \varepsilon_t$，$\varepsilon_t \sim WN(0, \sigma^2)$。</p>
+
+<div class="math-p"><strong>一步预测</strong>（$h=1$）： $$\hat{y}_{T+1|T} = E(c + \phi y_T + \varepsilon_{T+1} | \mathcal{F}_T)$$ $$= c + \phi y_T + E(\varepsilon_{T+1} | \mathcal{F}_T)$$ $$= c + \phi y_T$$</div>
+
+<p>第二个等号成立是因为在 $T$ 时刻，$y_T$ 已知（已实现），$c$ 和 $\phi$ 是参数。第三个等号成立是因为 $\varepsilon_{T+1}$ 是无法从历史信息中预测的（白噪声）。<strong>一步预测只用到了最近一个观测值。</strong></p>
+
+<div class="math-p"><strong>两步预测</strong>（$h=2$）： $$\hat{y}_{T+2|T} = E(c + \phi y_{T+1} + \varepsilon_{T+2} | \mathcal{F}_T)$$ $$= c + \phi E(y_{T+1} | \mathcal{F}_T) + E(\varepsilon_{T+2} | \mathcal{F}_T)$$ $$= c + \phi \hat{y}_{T+1|T}$$</div>
+
+<p>这里 $\hat{y}_{T+1|T}$ 是上一步算出的一步预测值。可以看出，两步预测是通过一步预测<strong>迭代</strong>得到的。</p>
+
+<div class="math-p"><strong>h步预测的通用公式</strong>（迭代推导）： $$\hat{y}_{T+h|T} = c(1 + \phi + \phi^2 + \cdots + \phi^{h-1}) + \phi^h y_T$$ $$= \frac{c}{1-\phi}(1 - \phi^h) + \phi^h y_T$$</div>
+
+<div class="math-p">当 $h \to \infty$ 时，$\phi^h \to 0$（因为 $|\phi| < 1$），所以： $$\lim_{h \to \infty} \hat{y}_{T+h|T} = \frac{c}{1-\phi} = E(y_t)$$</div>
+
+<p><strong>核心直觉</strong>：长期预测趋近于无条件均值。不管你当前在哪里，只要 $\phi$ 的绝对值小于1（平稳条件），足够远未来的最佳猜测就是"回到平均水平"。这个性质叫做<strong>均值回归</strong>（mean reversion）。</p>
+
+<h3>预测误差与预测区间</h3>
+
+<div class="math-p">h步预测误差为： $$e_{T+h|T} = y_{T+h} - \hat{y}_{T+h|T}$$</div>
+
+<div class="math-p">对于AR(1)，可以推导出h步预测误差方差： $$Var(e_{T+h|T}) = \sigma^2 (1 + \phi^2 + \phi^4 + \cdots + \phi^{2(h-1)})$$ $$= \sigma^2 \frac{1 - \phi^{2h}}{1 - \phi^2}$$</div>
+
+<div class="math-p"><strong>关键观察</strong>：当 $h \to \infty$ 时： $$\lim_{h \to \infty} Var(e_{T+h|T}) = \frac{\sigma^2}{1 - \phi^2} = Var(y_t)$$</div>
+
+<p>预测误差的方差随着预测步长 $h$ 增大而增大，最终收敛于序列的无条件方差。直觉：预测越远的未来，你越不确定——当 $h$ 足够大时，预测的不确定性涨到了序列本身的全部不确定性，再多走一步也不会更不确定了。</p>
+
+<div class="math-p"><strong>95%预测区间</strong>： $$\hat{y}_{T+h|T} \pm 1.96 \times \sqrt{Var(e_{T+h|T})}$$</div>
+
+<p>注意预测区间不是置信区间。置信区间是对参数（如 $\phi$）而言的，它应该覆盖参数的真实值；预测区间是对未来观测值而言的，它应该覆盖未来实际发生的值。预测区间总是比对应的置信区间宽——因为预测不仅要考虑参数估计的不确定性，还要考虑未来冲击 $\varepsilon_{T+h}$ 的不可预测性。</p>
+
+<h3>预测评估：如何判断预测好不好？</h3>
+
+<p>常用的预测评估指标：</p>
+
+<div class="math-p"><strong>RMSE（均方根误差）</strong>： $$RMSE = \sqrt{\frac{1}{H}\sum_{h=1}^{H} (y_{T+h} - \hat{y}_{T+h|T})^2}$$ 量纲与原始数据相同，对大的误差惩罚较重（平方）。</div>
+
+<div class="math-p"><strong>MAE（平均绝对误差）</strong>： $$MAE = \frac{1}{H}\sum_{h=1}^{H} |y_{T+h} - \hat{y}_{T+h|T}|$$ 量纲与原始数据相同，对异常值不太敏感。</div>
+
+<div class="math-p"><strong>MAPE（平均绝对百分比误差）</strong>： $$MAPE = \frac{100}{H}\sum_{h=1}^{H} \left|\frac{y_{T+h} - \hat{y}_{T+h|T}}{y_{T+h}}\right|$$ 百分比形式，便于跨数据集比较。但 $y_{T+h}$ 接近零时会出问题。</div>
+
+<p><strong>样本外预测 vs 样本内拟合</strong>：一个模型在样本内拟合得再好（R-squared再高），也不能保证预测好。样本外预测能力——用模型在未参与估计的数据上的表现——才是衡量模型真正价值的黄金标准。这就是为什么在时间序列分析中，我们通常留出一部分数据做"样本外检验"。</p>
+
+<h3>Stata实操：AR模型预测</h3>
+
+<pre class="stata-code"><code>* === AR(1)模型估计与预测 ===
+clear
+set seed 20240625
+set obs 300
+gen t = _n
+tsset t
+
+* 生成AR(1)数据
+gen e = rnormal(0, 1)
+gen y = 0
+replace y = 0.7 * L.y + e if _n &gt; 1
+
+* --- 划分样本：前250期估计，后50期检验预测 ---
+* 生成估计样本标记
+gen insample = (t &lt;= 250)
+
+* 在估计样本上拟合AR(1)
+arima y if insample, ar(1)
+
+* --- 动态预测（dynamic）：用预测值迭代预测 ---
+* 动态预测在每一步用上一步的预测值作为输入
+predict y_dyn, dyn(t(251))
+
+* --- 静态预测（static/一步预测） ---
+* 静态预测在每一步用实际观测值（如果已知）作为输入
+predict y_stat, y
+
+* 注：`predict` 默认基于最近一次 `arima` 的估计结果
+
+* --- 计算预测评估指标 ---
+gen abs_err_dyn  = abs(y - y_dyn)  if t &gt; 250
+gen sq_err_dyn   = (y - y_dyn)^2   if t &gt; 250
+gen abs_err_stat = abs(y - y_stat)  if t &gt; 250
+gen sq_err_stat  = (y - y_stat)^2   if t &gt; 250
+
+* MAE
+summ abs_err_dyn
+* RMSE
+summ sq_err_dyn
+display "RMSE (动态): " sqrt(r(mean))
+
+summ sq_err_stat
+display "RMSE (静态): " sqrt(r(mean))
+
+* --- 画预测图 ---
+tsline y y_dyn if t &gt; 240, title("AR(1)动态预测 vs 实际值") ///
+    legend(order(1 "实际值" 2 "预测值")) ///
+    ytitle("y") xtitle("时间")</code></pre>
+
+<p><strong>认知转变</strong>：预测的精度不是衡量模型好坏的唯一标准——预测不确定性的正确度量同样重要。一个好的模型不仅要给出"点预测"，还要诚实地说"我有多不确定"。预测区间比点预测更体现"科学精神"——承认无知，量化无知。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec7"></a>
+<h2>§7 数据预处理技术</h2>
+
+<p><strong>重要性</strong>：★ 了解</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：原始数据往往不满足建模假设，需要预处理。</li><li><strong>对数变换</strong>：$y_t^* = \ln(y_t)$，稳定方差（金融收益率常用）</li><li><strong>差分</strong>：$\Delta y_t = y_t - y_{t-1}$，去除随机趋势</li><li><strong>去均值/去趋势</strong>：减去样本均值或拟合的时间趋势</li><li><strong>季节调整</strong>：X-13ARIMA-SEATS 等程序</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>为什么预处理不是"做了就行"，而是"做对了才行"</h3>
+
+<p>原始时间序列数据很少能直接满足建模假设。非平稳怎么办？方差越来越大怎么办？有季节性怎么办？预处理就是帮你把"不合格"的数据变得"合格"。但预处理也有风险——做错了预处理，就像吃错了药，不仅治不好病，还搞出新毛病。</p>
+
+<h3>常见预处理方法及其目的</h3>
+
+<p><strong>对数变换</strong> $y_t^* = \ln(y_t)$： 目的：稳定方差。当数据的波动幅度随水平值增大而增大时（金融价格数据、GDP等普遍存在此特征），取对数可以压缩高值的波动，使方差近似恒定。此外，对数变换的经济解释非常便利——对数差分 $\Delta \ln(y_t) \approx \frac{y_t - y_{t-1}}{y_{t-1}}$ 就是近似的百分比变化率（收益率）。</p>
+
+<p><strong>差分</strong> $\Delta y_t = y_t - y_{t-1}$： 目的：去除随机趋势。如果一个序列是I(1)（一阶单整），直接建模会出伪回归。一阶差分是最直接的"平稳化"手段。金融中，价格序列往往是I(1)，但收益率（价格的对数差分）通常是I(0)——这就是为什么金融计量几乎总是在收益率层面建模。</p>
+
+<p><strong>去趋势</strong>（Detrending）： 目的：去除确定性时间趋势。对TS序列（趋势平稳），从 $y_t$ 中减去估计的趋势项 $\hat{\beta} t$，残差就是平稳的。但注意：对DS序列用去趋势是无效的——随机趋势无法用确定性函数捕捉。</p>
+
+<p><strong>季节调整</strong>： 目的：去除周期性成分。CPI、GDP、失业率等月度/季度数据常有强烈的季节性。X-13ARIMA-SEATS是美国普查局开发的标准季节调整程序。Stata中可以用 <code>db sax12</code> 或社区命令 <code>sax12</code> 调用。</p>
+
+<h3>过度差分的风险：好心做坏事</h3>
+
+<p>一个常见错误是：不管数据是不是I(1)，先差分再说。但<strong>对已经平稳的序列做差分，会"制造"出一个本不存在的MA成分</strong>。</p>
+
+<p>如果 $y_t$ 是白噪声（最平稳不过了），那么 $\Delta y_t = \varepsilon_t - \varepsilon_{t-1}$ 就是一个MA(1)过程，$\rho_1 = -0.5$。你的ACF图会出现一个显著的负自相关——但这完全是差分操作"人造"的，不代表原始数据有任何可预测结构。</p>
+
+<p><strong>教训</strong>：预处理前，先用眼睛（时序图）和检验（ADF等，见第3章）判断数据特征，再有针对性地选择处理方法。不要"套路化"地预处理——不是所有数据都需要差分，也不是所有数据都需要取对数。</p>
+
+<h3>认知转变</h3>
+
+<p>数据预处理就像给食材做前期处理——有的需要削皮（取对数），有的需要切块（差分），有的只需要洗干净（去均值）。<strong>没有一种预处理是"万能"的，每一种预处理都在改变数据的结构。</strong> 盲目预处理比不预处理更危险——因为你会把人为引入的结构误认为是数据本身的特征。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec8"></a>
+<h2>§8 案例分析：投资组合收益率建模</h2>
+
+<p><strong>重要性</strong>：★★ 重要（材料分析题训练）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>分析目标</strong>：检验上证指数日收益率是否可预测（有效市场假说的检验）</li><li><strong>步骤</strong>：可视化 → 平稳性检验 → ACF/PACF → 白噪声检验 → 结论</li><li><strong>考点</strong>：根据检验结果做出正确结论，材料分析题的范式训练</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>分析目标与框架</h3>
+
+<p>本节用一个完整的案例串联本章全部概念。目标：检验上证指数日收益率是否可预测。这是一个与<strong>有效市场假说</strong>（Efficient Market Hypothesis, EMH）直接相关的实证问题——如果收益率是完全不可预测的（白噪声），那技术分析就是徒劳的；如果收益率存在可预测的结构，那就有套利空间（至少在交易成本允许的范围内）。</p>
+
+<h3>完整分析流程</h3>
+
+<p><strong>步骤一：数据获取与可视化</strong></p>
+
+<pre class="stata-code"><code>* === 投资组合收益率分析完整流程 ===
+* 假设数据: szzs_daily.dta 包含 date（日期）和 close（收盘价）
+use "E:\第二学期内容\学习资料html构建 - 金融计量\inputs\szzs_daily.dta", clear
+
+* 生成日期变量并声明时间序列
+gen date_var = date(date_str, "YMD")
+format date_var %td
+tsset date_var
+
+* 计算对数收益率
+gen ret = ln(close) - ln(L.close)
+label variable ret "上证指数日对数收益率"
+
+* 时序图：初步判断平稳性
+tsline ret, title("上证指数日收益率时序图") ///
+    ytitle("对数收益率") xtitle("日期") ///
+    note("典型平稳特征：围绕0波动，无明显趋势")
+
+* 描述性统计
+summarize ret, detail
+* 关注：均值（接近0但可能略正）、标准差、偏度（通常为负）、峰度（通常远大于3）</code></pre>
+
+<p><strong>步骤二：平稳性检验</strong></p>
+
+<pre class="stata-code"><code>* 注：正式的ADF检验在第3章详讲，这里先用时序图+ACF定性判断
+* 平稳性的典型特征：
+* 1. 时序图：数据围绕常数水平波动（已满足）
+* 2. ACF：快速衰减（而非缓慢衰减）
+ac ret, lags(30) title("收益率的ACF") ytitle("自相关系数")</code></pre>
+
+<p><strong>步骤三：ACF/PACF分析</strong></p>
+
+<pre class="stata-code"><code>* 同时看ACF和PACF，判断是否存在可预测的结构
+ac ret, lags(20) name(acf_ret, replace)
+pac ret, lags(20) name(pacf_ret, replace)
+
+* 解读：
+* - 如果大部分滞后阶数的ACF和PACF均在置信带内 → 收益率接近白噪声
+* - 如果某些滞后阶数显著 → 存在可预测结构（如短期动量或反转效应）
+* - 常见发现：日收益率通常近似白噪声，但可能存在微弱的自相关</code></pre>
+
+<p><strong>步骤四：白噪声检验</strong></p>
+
+<pre class="stata-code"><code>* Ljung-Box Q检验：收益率是否为白噪声？
+wntestq ret, lags(10)
+wntestq ret, lags(20)
+
+* 解读：
+* p值 &gt; 0.05 → 不能拒绝白噪声原假设 → 收益率不可预测
+* p值 &lt; 0.05 → 拒绝白噪声 → 存在可预测的结构</code></pre>
+
+<p><strong>步骤五：结论撰写</strong></p>
+
+<p>基于检验结果得出结论：</p>
+<ul><li>如果白噪声检验不拒绝原假设：上证指数日收益率近似白噪声，支持弱式有效市场假说——历史价格信息已经充分反映在当前价格中，基于历史收益率的交易策略无法获得超额收益。</li><li>如果拒绝原假设：存在可预测的结构，但这不一定意味着市场无效——需要考虑交易成本、风险溢价等因素。</li></ul>
+
+<h3>认知转变</h3>
+
+<p>这个案例的认知意义在于：<strong>时间序列分析不仅是技术工具，更是检验经济理论的手段。</strong> 当你用ACF和白噪声检验分析收益率数据时，你实际上是在用数据"拷问"有效市场假说。每一个p值，都是数据与理论之间的一次对话。学会解读这些对话，你就从"会用软件"变成了"会做研究"。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec9"></a>
+<h2>§9 全章总结与综合习题</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<p>（见重点内容申明）</p>
+
+<h3>二、重点内容申明</h3>
+
+<h3>五条核心小结</h3>
+
+<p><strong>第一条</strong>：时间序列分析的根本特征在于<strong>观测值之间存在序贯依赖</strong>。与横截面分析的根本区别不在于模型形式，而在于数据生成过程的假设——时间序列承认"过去影响现在"。</p>
+
+<p><strong>第二条</strong>：<strong>平稳性是时间序列分析的绝对前提。</strong> 没有平稳性，样本矩不收敛于总体矩，大样本理论失效，统计推断不可靠。严平稳约束整个分布，弱平稳只约束前两阶矩——实践中我们用弱平稳，因为可操作、可检验。弱平稳加高斯过程等于严平稳，但一般情况下弱平稳绝不意味着严平稳。</p>
+
+<p><strong>第三条</strong>：<strong>白噪声是不可预测性的标准。</strong> 它满足弱平稳的三个条件，外加零序列相关。白噪声不等于严平稳——这是样卷判断题第2题的直接考点。一般白噪声、独立白噪声、高斯白噪声是"越来越白"的三个层次。</p>
+
+<p><strong>第四条</strong>：<strong>ACF和PACF是模型识别的核心工具。</strong> ACF度量总相关（含间接效应），PACF度量纯直接相关（排除中间变量）。AR(p)模型PACF截尾、ACF拖尾；MA(q)模型ACF截尾、PACF拖尾；ARMA(p,q)两者均拖尾。这个规则是第2章模型定阶的基础。</p>
+
+<p><strong>第五条</strong>：<strong>最优预测是条件期望，长期预测回归均值。</strong> 条件期望最小化MSE损失。AR(1)的h步预测以 $\phi^h$ 的速率收敛于无条件均值——平稳性保证了预测的长期"均值回归"性质。</p>
+
+<h3>方法选择决策树</h3>
+
+<p>当你拿到一个新的时间序列时，按以下决策树走：</p>
+
+<blockquote><strong>第1步</strong>：画时序图 — 序列有趋势吗？有季节吗？有异常跳跃吗？
+→ <strong>第2步</strong>：平稳性初判 — 围绕常数水平波动？波动幅度恒定吗？
+→ <strong>第3步</strong>：画ACF/PACF — ACF衰减快吗？PACF在哪里截尾？
+→ <strong>第4步</strong>：白噪声检验 — Q统计量的p值 > 0.05吗？
+→ <strong>第5步</strong>：如果是白噪声 → 序列不可预测，建模到此结束
+→ <strong>第6步</strong>：如果不是白噪声 → 根据PACF截尾阶数选择AR(p)，根据ACF截尾阶数选择MA(q)，两者均拖尾则选择ARMA(p,q)
+→ <strong>第7步</strong>（第2章内容）：估计模型参数，诊断残差，如果残差不是白噪声则调整模型</blockquote>
+
+<h3>速记口诀</h3>
+
+<blockquote><strong>平稳是地基，非平稳别建模；</strong>
+<strong>白噪不可测，残差要够白；</strong>
+<strong>AR看偏（PACF）截，MA看自（ACF）截；</strong>
+<strong>双双拖尾是ARMA，阶数信息准则定；</strong>
+<strong>预测靠条件期望，长期必定归均值。</strong></blockquote>
+
+<h3>本章概念关系总表</h3>
+
+<table class="md-table"> <tr><th>概念</th><th>核心问题</th><th>判断标准</th><th>后续章节</th></tr> <tr><td>平稳性</td><td>数据的统计规律是否随时间改变？</td><td>均值常数 + 方差常数 + 自协方差只依赖于滞后阶数</td><td>第3章：单位根检验</td></tr> <tr><td>白噪声</td><td>数据是否完全不可预测？</td><td>零均值 + 常数方差 + 零自相关</td><td>第2章：模型诊断</td></tr> <tr><td>ACF</td><td>数据的时间依赖有多强、持续多久？</td><td>$\hat{\rho}_k$ 是否超过 $\pm 1.96/\sqrt{T}$</td><td>第2章：MA识别</td></tr> <tr><td>PACF</td><td>排除中间变量后的直接关联？</td><td>$\hat{\phi}_{kk}$ 的截尾位置</td><td>第2章：AR识别</td></tr> <tr><td>遍历性</td><td>样本统计量能否收敛到总体参数？</td><td>$\bar{y} \to \mu$，$\hat{\gamma}_k \to \gamma_k$</td><td>第4章：多元推广</td></tr> <tr><td>长期协方差</td><td>估计量的渐近方差是多少？</td><td>$S = \sum \gamma_l$，用Newey-West估计</td><td>第3章：ADF检验</td></tr> </table>
+
+<h3>考试自检清单</h3>
+
+<p>在进入第2章之前，请确保你能回答以下问题：</p>
+
+<ol><li>横截面数据、时间序列数据、面板数据的区别是什么？（§1）</li><li>为什么伪回归会发生？平稳性如何防止伪回归？（§2）</li><li>严平稳和弱平稳的定义是什么？二者关系如何？什么情况下二者等价？（§2）<strong>【判断题考点】</strong></li><li>趋势平稳（TS）和差分平稳（DS）的区别是什么？各用什么方法"治疗"？（§2）</li><li>白噪声的三个条件是什么？白噪声和弱平稳是什么关系？（§3）</li><li><strong>"白噪声一定是严平稳的"这句话为什么是错的？请构造一个反例。</strong>（§3）<strong>【样卷判断题第2题】</strong></li><li>ACF和PACF的区别是什么？为什么需要PACF？（§4）</li><li>AR(1)的ACF如何衰减？MA(1)的ACF在哪里截尾？（§4-5）</li><li>如何从ACF/PACF图判断应该用AR、MA还是ARMA模型？（§4-5）</li><li>AR(1)的h步预测公式是什么？为什么h→∞时预测值趋近于均值？（§6）</li><li>Ljung-Box Q检验的假设是什么？如何使用 <code>wntestq</code>？（§3）</li></ol>
+
+<hr>
+
+  </main>
+</div>
+<button id="btt" title="回到顶部" aria-label="回到顶部">↑</button>
+<div class="footer">2026-06-25 · 三段式复习资料 · 脉络梳理 + 重点内容申明 + 习题</div>
+<script>
+// 暗色模式 (localStorage key per chapter)
+const LS_KEY = '第1章 时间序列分析基础';
+const themeBtn = document.getElementById('themeBtn');
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️ 亮色' : '🌙 暗色';
+  try { localStorage.setItem(LS_KEY, d ? '1' : '0') } catch(e) {}
+}
+const saved = (() => { try { return localStorage.getItem(LS_KEY) } catch(e) { return null } })();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+// 移动端目录
+const tocBtn = document.getElementById('tocBtn');
+tocBtn.onclick = () => {
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+};
+// 进度条
+const pbar = document.getElementById('pbar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  pbar.style.width = (h > 0 ? (scrollY / h * 100) : 0) + '%';
+  document.getElementById('btt').style.display = scrollY > 400 ? 'flex' : 'none';
+}, {passive: true});
+document.getElementById('btt').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+// 侧边栏高亮
+const sectLinks = Array.from(document.querySelectorAll('.sidebar a[data-sec]'));
+const sections = sectLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+const obs = new IntersectionObserver((es) => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      sectLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === e.target.id));
+    }
+  });
+}, {rootMargin: '-80px 0px -70% 0px'});
+sections.forEach(s => obs.observe(s));
+function expandAll() {
+  document.querySelectorAll('details').forEach(d => d.open = true);
+}
+</script>
+</body>
+</html>

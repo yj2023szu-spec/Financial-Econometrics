@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>补充：向量自回归（VAR）模型 — 三段式复习骨架</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   三段式复习资料 · 设计系统 V2
+   从零构建，无原项目预置残留
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  /* 暖白基调 — 纸质书感 */
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+
+  /* 代码区 */
+  --code-bg: #1a1e2b;
+  --code-text: #d6deeb;
+  --code-accent: #82aaff;
+
+  /* 主题色系 */
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+
+  /* 功能色 */
+  --success: #3b7a4b;
+  --success-lt: #edf6ef;
+  --warn: #a06830;
+  --warn-lt: #fdf6ee;
+  --danger: #b33a3a;
+  --danger-lt: #fdf0f0;
+  --purple: #6b4c9a;
+  --purple-lt: #f4f0f8;
+  --cyan: #2d7f8e;
+  --cyan-lt: #edf6f8;
+
+  /* 排版 */
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Source Code Pro', monospace;
+
+  --maxw: 1100px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --code-bg: #0d0f14;
+  --code-text: #c8d6e5;
+  --code-accent: #82aaff;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --success-lt: #1a2e1e;
+  --warn: #d4a258;
+  --warn-lt: #302418;
+  --danger: #d46565;
+  --danger-lt: #301c1c;
+  --purple: #9b7cc4;
+  --purple-lt: #241e30;
+  --cyan: #5aaab8;
+  --cyan-lt: #18282c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+
+/* ── Top Navigation Bar ───────────────────────────── */
+.top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(253,251,247,.9);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:background .3s;
+}
+html.dark .top-bar{background:rgba(17,19,24,.9)}
+.top-inner{
+  max-width:var(--maxw);margin:0 auto;
+  padding:12px 28px;display:flex;align-items:center;gap:20px;
+}
+.top-inner h1{font-size:15px;font-weight:600;font-family:var(--font-heading);letter-spacing:.01em}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Progress Bar ─────────────────────────────────── */
+.progress-wrap{height:2px;background:transparent}
+.progress-bar{
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--cyan));
+  transition:width .2s ease-out;
+}
+
+/* ── Layout ────────────────────────────────────────── */
+.layout{
+  max-width:var(--maxw);margin:0 auto;
+  display:grid;grid-template-columns:280px 1fr;gap:44px;padding:32px 28px 48px;
+}
+
+/* ── Sidebar ───────────────────────────────────────── */
+.sidebar{
+  position:sticky;top:80px;align-self:start;
+  max-height:calc(100vh - 120px);overflow-y:auto;
+  padding:16px 0;
+}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px}
+.sidebar-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--text3);
+  padding:4px 14px 8px;font-family:var(--font-heading);
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  text-decoration:none;color:var(--text2);font-size:13px;
+  font-family:var(--font-heading);border-left:3px solid transparent;
+  transition:all .18s;
+  line-height:1.45;
+}
+.sidebar a .sec-num{
+  font-size:11px;font-weight:700;color:var(--accent);
+  min-width:26px;opacity:.75;
+}
+.sidebar a:hover{
+  background:var(--card);color:var(--text);
+  border-left-color:var(--accent-lt);
+}
+.sidebar a.active{
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  color:var(--accent);border-left-color:var(--accent);font-weight:600;
+}
+.sidebar a.active .sec-num{opacity:1}
+.sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lt)}
+
+/* ── Main Content ──────────────────────────────────── */
+.main{min-width:0;counter-reset:exercise}
+
+/* Section header */
+.main h2{
+  font-family:var(--font-heading);font-size:26px;font-weight:800;
+  margin:56px 0 16px;padding-top:20px;
+  border-top:3px solid var(--accent);color:var(--accent-dk);
+  letter-spacing:.02em;text-wrap:balance;
+}
+.main h2:first-of-type{border-top:none;margin-top:0;padding-top:0}
+
+/* Sub-section */
+.main h3{
+  font-family:var(--font-heading);font-size:19px;font-weight:700;
+  margin:36px 0 12px;color:var(--accent);
+  padding-left:12px;border-left:4px solid var(--accent);text-wrap:balance;
+}
+
+/* Sub-sub-section */
+.main h4{
+  font-family:var(--font-heading);font-size:16px;font-weight:600;
+  margin:24px 0 8px;color:var(--text);text-wrap:balance;
+}
+
+/* Paragraph */
+.main p{margin:12px 0;text-indent:2em}
+.main p:first-of-type{text-indent:0}
+
+/* Lists */
+.main ul,.main ol{margin:10px 0;padding-left:28px}
+.main li{margin:6px 0;padding-left:4px}
+.main li::marker{color:var(--accent)}
+
+/* Inline text */
+.main strong{color:var(--text);font-weight:700}
+.main em{font-style:italic;color:var(--text2)}
+.main a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-lt)}
+.main a:hover{border-bottom-color:var(--accent)}
+
+/* Blockquote — 用于重要性标注和提示 */
+.main blockquote{
+  margin:20px 0;padding:16px 20px;
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+  color:var(--text2);font-size:15px;
+}
+.main blockquote strong{color:var(--accent)}
+
+/* 隐藏正文中的冗余文本目录（侧边栏已提供导航） */
+.inline-toc{display:none}
+/* Horizontal rule */
+hr{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:40px 0;
+}
+
+/* ── Code ──────────────────────────────────────────── */
+code{
+  background:var(--accent-lt);padding:2px 7px;border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:.88em;color:var(--accent-dk);
+}
+pre.stata-code,pre.code-block{
+  background:var(--code-bg);color:var(--code-text);
+  padding:20px 24px;border-radius:var(--radius);overflow-x:auto;
+  font-family:var(--font-mono);font-size:13.5px;line-height:1.65;
+  margin:18px 0;box-shadow:var(--shadow-card);
+}
+pre.stata-code code,pre.code-block code{
+  background:transparent;padding:0;color:inherit;font-size:inherit;
+}
+
+/* ── Tables ────────────────────────────────────────── */
+.md-table{
+  border-collapse:collapse;width:100%;margin:18px 0;font-size:14px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-card);
+}
+.md-table th,.md-table td{
+  border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;
+}
+.md-table th{background:var(--accent);color:#fff;font-weight:600;font-family:var(--font-heading)}
+.md-table tr:nth-child(2n) td{background:var(--card)}
+html.dark .md-table th{background:var(--accent-dk)}
+
+/* ── Callout Cards ─────────────────────────────────── */
+.callout{
+  margin:18px 0;padding:16px 20px;border-radius:var(--radius);
+  border-left:5px solid var(--accent);background:var(--accent-lt);
+  box-shadow:var(--shadow-card);break-inside:avoid;
+}
+.callout.warn{border-color:var(--warn);background:var(--warn-lt)}
+.callout.danger{border-color:var(--danger);background:var(--danger-lt)}
+.callout.success{border-color:var(--success);background:var(--success-lt)}
+.callout.purple{border-color:var(--purple);background:var(--purple-lt)}
+.callout.cyan{border-color:var(--cyan);background:var(--cyan-lt)}
+
+/* ── Exercise (details/summary) ────────────────────── */
+details{
+  margin:12px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-card);
+  transition:box-shadow .2s;break-inside:avoid;
+}
+details:hover{box-shadow:var(--shadow-hover)}
+details summary{
+  cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;
+  font-family:var(--font-heading);color:var(--text);
+  list-style:none;display:flex;align-items:center;gap:8px;
+  user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{
+  content:'▸';color:var(--accent);font-size:13px;
+  transition:transform .2s;display:inline-block;
+}
+details[open] summary::before{content:'▾';transform:rotate(0)}
+/* 答案内容：缩小字号，增加右边距 */
+details[open]{
+  padding:0 24px 18px 20px;
+}
+details[open] > p,
+details[open] > ul,
+details[open] > ol,
+details[open] > blockquote{
+  font-size:14px;line-height:1.7;
+  margin:6px 0;padding-right:12px;
+}
+details[open] > p{text-indent:0}
+
+/* ── Math (KaTeX) ──────────────────────────────────── */
+.math-p{margin:18px 0}
+.katex-display{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.katex{font-size:1.08em}
+
+/* ── Back to Top ───────────────────────────────────── */
+#btt{
+  position:fixed;right:24px;bottom:24px;width:42px;height:42px;
+  border-radius:50%;background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:18px;display:none;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  transition:all .2s;z-index:90;
+}
+#btt:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  max-width:var(--maxw);margin:0 auto;padding:32px 28px;
+  color:var(--text3);font-size:13px;text-align:center;
+  border-top:1px solid var(--border-lt);font-family:var(--font-heading);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:20px 16px;gap:0}
+  .sidebar{display:none}
+  .top-inner{padding:10px 16px}
+  .top-inner h1{font-size:13px}
+  .main h2{font-size:22px;margin-top:36px}
+  .main h3{font-size:17px}
+  body{font-size:15px}
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print{
+  @page{margin:2cm}
+  .top-bar,.sidebar,#btt,.progress-wrap,script{display:none!important}
+  .layout{display:block;max-width:100%;padding:0}
+  body{font-size:11pt;line-height:1.55;color:#000;background:#fff}
+  .main h2{page-break-before:auto;border-top:1px solid #ccc}
+  .main h3{border-left:2px solid #333}
+  .callout,details,.md-table,pre{break-inside:avoid}
+  pre.stata-code,pre.code-block{background:#f5f5f5;color:#000;border:1px solid #ccc}
+  code{background:#f0f0f0;color:#000}
+  a{color:#000;text-decoration:none;border:none}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="top-inner">
+    <h1>补充：向量自回归（VAR）模型 — 三段式复习骨架</h1>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+    <button class="btn" id="tocBtn" title="显示目录">☰</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">章节导航</div>
+    <nav class="sidebar-nav"><a href="#sec0" data-sec="sec0"><span class="sec-num">§0</span>全章导论：当变量互相影响时——从单变量到多变量系统</a>
+    <a href="#sec1" data-sec="sec1"><span class="sec-num">§1</span>VAR(p) 模型设定与平稳性条件</a>
+    <a href="#sec2" data-sec="sec2"><span class="sec-num">§2</span>VMA(∞) 表示与脉冲响应函数的基础</a>
+    <a href="#sec3" data-sec="sec3"><span class="sec-num">§3</span>VAR 滞后阶数选择 ★★★</a>
+    <a href="#sec4" data-sec="sec4"><span class="sec-num">§4</span>格兰杰因果检验（VAR 框架）</a>
+    <a href="#sec5" data-sec="sec5"><span class="sec-num">§5</span>正交脉冲响应函数（OIRF） vs 广义脉冲响应函数（GIRF） ★★★</a>
+    <a href="#sec6" data-sec="sec6"><span class="sec-num">§6</span>预测误差方差分解（FEVD） ★★★</a>
+    <a href="#sec7" data-sec="sec7"><span class="sec-num">§7</span>Local Projection（Jordà, 2005）</a>
+    <a href="#sec8" data-sec="sec8"><span class="sec-num">§8</span>材料分析题专题：VAR 实证全流程</a>
+    <a href="#sec9" data-sec="sec9"><span class="sec-num">§9</span>全章总结与综合习题</a></nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-label">工具</div>
+      <a href="#" onclick="window.print();return false">🖨️ 打印 / 导出 PDF</a>
+      <a href="#" onclick="expandAll();return false">📖 展开所有习题答案</a>
+    </div>
+  </aside>
+  <main class="main">
+
+<blockquote><strong>三段式结构</strong>：每节 = 脉络梳理 + 重点内容申明 + 习题。
+费曼讲法 · 三问自检 · 借助外部教材扩充习题。</blockquote>
+
+<hr>
+
+<p><div class="inline-toc"></p>
+<h2>目录</h2>
+
+<ul><li>[§0 全章导论：当变量互相影响时——从单变量到多变量系统](#sec0)</li><li>[§1 VAR(p) 模型设定与平稳性条件](#sec1)</li><li>[§2 VMA(∞) 表示与脉冲响应函数的基础](#sec2)</li><li>[§3 VAR 滞后阶数选择 ★★★](#sec3)</li><li>[§4 格兰杰因果检验（VAR 框架）](#sec4)</li><li>[§5 正交脉冲响应函数（OIRF） vs 广义脉冲响应函数（GIRF） ★★★](#sec5)</li><li>[§6 预测误差方差分解（FEVD） ★★★](#sec6)</li><li>[§7 Local Projection（Jordà, 2005）](#sec7)</li><li>[§8 材料分析题专题：VAR 实证全流程](#sec8)</li><li>[§9 全章总结与综合习题](#sec9)</li></ul>
+<p></div></p>
+
+<hr>
+
+<a id="sec0"></a>
+<h2>§0 全章导论：当变量互相影响时——从单变量到多变量系统</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>开场 Puzzle</strong>：你想研究货币供应量（M2）和通货膨胀（CPI）的关系。直觉上，M2 增加 → CPI 上升（货币政策传导）；但央行也可能看到 CPI 上升后收紧 M2（政策反馈）。CPI 和 M2 互相影响——单变量 ARMA 无法刻画这种双向动态！</li><li><strong>区分两个概念</strong>：单变量时间序列（ARMA 只描述一个变量的自我演化）vs 多变量时间序列（VAR 允许变量间互相影响）</li><li>全章方法谱系：</li></ul>
+<pre class="code-block"><code>  VAR(p) 模型设定（AR 的向量推广）
+    → 平稳性条件（伴随矩阵特征值在单位圆内）
+      → VMA(∞) 表示（脉冲响应函数的基础）
+        → 滞后阶数选择（AIC/BIC/HQIC）
+          → 格兰杰因果检验（VAR 框架下的 F/Wald 检验）
+            → 脉冲响应函数（正交 OIRF vs 广义 GIRF）
+              → 预测误差方差分解（FEVD）
+                → Local Projection（Jordà, 2005）</code></pre>
+<ul><li><strong>一句话主线</strong>：VAR 模型是宏观计量经济学的核心工具——它不预设哪个变量是内生的，让数据自己说话。理解定阶、脉冲响应和 FEVD 是考试的核心要求。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>直觉入口</strong>：你想研究 M2 和 CPI 的关系。M2 增加 → CPI 上升（货币政策传导）；但央行看到 CPI 涨了就会收紧 M2（政策反馈）。CPI 和 M2 互相影响——单变量 ARMA 只能描述一个变量自己玩自己，完全无法刻画这种双向动态。<strong>VAR 模型的诞生就是为了解决这个"鸡生蛋、蛋生鸡"的问题——让数据自己说话，不预设因果方向。</strong></p>
+
+<p><strong>全章方法谱系（必背）</strong>：</p>
+
+<pre class="code-block"><code>VAR(p) 模型设定（AR 的向量推广）
+  → 平稳性条件（伴随矩阵 F 特征值在单位圆内）
+    → VMA(∞) 表示（脉冲响应的数学地基）
+      → 滞后阶数选择（AIC/BIC/HQIC —— 简答题#2(1)）
+        → 格兰杰因果检验（材料分析题考点）
+          → 脉冲响应函数（OIRF vs GIRF —— 简答题#2(2)）
+            → FEVD（方差分解 —— 简答题#2(3)）
+              → Local Projection（稳健替代方案）</code></pre>
+
+<p><strong>考试映射</strong>：本章直接对应样卷<strong>简答题第2题</strong>三个子问题：(1) 滞后阶数选择与 p 过大/过小的后果；(2) 正交 IRF 与广义 IRF 的区别；(3) IRF 与 FEVD 分别回答什么问题。格兰杰因果检验同时出现在<strong>材料分析题</strong>中。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec1"></a>
+<h2>§1 VAR(p) 模型设定与平稳性条件</h2>
+
+<p><strong>重要性</strong>：★★★ 核心</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：如何把 AR(p) 自然地推广到 n 个变量？</li><li><strong>VAR(p) 模型</strong>：$\mathbf{y}_t = \mathbf{c} + \mathbf{\Phi}_1 \mathbf{y}_{t-1} + \cdots + \mathbf{\Phi}_p \mathbf{y}_{t-p} + \boldsymbol{\epsilon}_t$</li><li>$\mathbf{y}_t$：$(n \times 1)$ 向量</li><li>$\mathbf{\Phi}_j$：$(n \times n)$ 系数矩阵</li><li>$\boldsymbol{\epsilon}_t$：向量白噪声，$E(\boldsymbol{\epsilon}_t \boldsymbol{\epsilon}_\tau') = \mathbf{\Omega}$</li><li><strong>平稳性条件</strong>：伴随矩阵 $\mathbf{F}$ 的所有特征值在单位圆内</li><li>等价于 $|\mathbf{I}_n - \mathbf{\Phi}_1 z - \cdots - \mathbf{\Phi}_p z^p| = 0$ 的根在单位圆外</li><li><strong>VAR(1) 伴随形式</strong>：$\boldsymbol{\xi}_t = \mathbf{F} \boldsymbol{\xi}_{t-1} + \mathbf{v}_t$（将 p 阶 VAR 压缩为一阶）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p>VAR(p) 是 AR(p) 的直接向量推广——将 y 从一个数变成 n×1 的列向量，系数从一个数变成 n×n 的矩阵：</p>
+
+<div class="math-p">$$\mathbf{y}_t = \mathbf{c} + \mathbf{\Phi}_1 \mathbf{y}_{t-1} + \mathbf{\Phi}_2 \mathbf{y}_{t-2} + \cdots + \mathbf{\Phi}_p \mathbf{y}_{t-p} + \boldsymbol{\epsilon}_t \tag{1}$$</div>
+
+<p>其中 $\mathbf{y}_t$ 为 $(n \times 1)$ 向量，$\mathbf{c}$ 为常数向量，$\mathbf{\Phi}_j$ 为 $(n \times n)$ 系数矩阵（第 $(i,k)$ 个元素衡量第 k 个变量的第 j 阶滞后对第 i 个变量的影响），$\boldsymbol{\epsilon}_t$ 为向量白噪声：$E(\boldsymbol{\epsilon}_t) = \mathbf{0}$，$E(\boldsymbol{\epsilon}_t \boldsymbol{\epsilon}_\tau') = \mathbf{\Omega}$（$t=\tau$ 时），否则为零矩阵。</p>
+
+<p><strong>关键细节</strong>：$\mathbf{\Omega}$ 一般不是对角阵——同一期内不同变量的冲击是相关的。这个"同期相关性"正是后面正交化脉冲响应要解决的问题。</p>
+
+<p><strong>平稳性条件</strong>：若系统协方差平稳，对 (1) 取期望得均值：</p>
+
+<div class="math-p">$$\boldsymbol{\mu} = (\mathbf{I}_n - \mathbf{\Phi}_1 - \cdots - \mathbf{\Phi}_p)^{-1} \mathbf{c} \tag{2}$$</div>
+
+<p>严格条件是**伴随矩阵 $\mathbf{F}$ 的所有特征值的模小于 1**。将 VAR(p) 压缩为一阶形式：</p>
+
+<div class="math-p">$$\boldsymbol{\xi}_t = \begin{bmatrix} \mathbf{y}_t - \boldsymbol{\mu} \\ \mathbf{y}_{t-1} - \boldsymbol{\mu} \\ \vdots \\ \mathbf{y}_{t-p+1} - \boldsymbol{\mu} \end{bmatrix}, \quad \mathbf{F} = \begin{bmatrix} \mathbf{\Phi}_1 & \mathbf{\Phi}_2 & \cdots & \mathbf{\Phi}_p \\ \mathbf{I}_n & \mathbf{0} & \cdots & \mathbf{0} \\ \vdots & \vdots & \ddots & \vdots \\ \mathbf{0} & \mathbf{0} & \cdots & \mathbf{I}_n & \mathbf{0} \end{bmatrix}$$</div>
+
+<div class="math-p">$$\boldsymbol{\xi}_t = \mathbf{F} \boldsymbol{\xi}_{t-1} + \mathbf{v}_t \tag{3}$$</div>
+
+<p>平稳性等价于特征方程 $|\mathbf{I}_n - \mathbf{\Phi}_1 z - \cdots - \mathbf{\Phi}_p z^p| = 0$ 的所有根在单位圆外。</p>
+
+<p><strong>参数爆炸问题</strong>：n 变量、p 阶滞后的 VAR，待估参数约 $n^2 p + n$ 个。n=3、p=4 就有约 39 个参数。p 每加 1，参数多 $n^2$ 个——这就是定阶如此重要的原因。</p>
+
+<p><strong>Stata 操作</strong>——估计 VAR 和检查稳定性：</p>
+
+<pre class="stata-code"><code>* 估计 VAR(2) 模型
+use "macro_data.dta", clear
+tsset time
+var cpi m2, lags(1/2)</code></pre>
+
+<pre class="stata-code"><code>* 检查系统稳定性（伴随矩阵特征值是否全在单位圆内）
+varstable, graph
+* 所有点都在单位圆内 → 系统稳定 → 可以做脉冲响应</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec2"></a>
+<h2>§2 VMA(∞) 表示与脉冲响应函数的基础</h2>
+
+<p><strong>重要性</strong>：★★★ 核心（脉冲响应函数的数学基础）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：脉冲响应函数描述"一单位冲击对系统各变量未来各期的影响"——它的数学基础是什么？</li><li><strong>VMA(∞) 表示</strong>（平稳条件下）：</li><li>$\mathbf{y}_t = \boldsymbol{\mu} + \boldsymbol{\epsilon}_t + \mathbf{\Psi}_1 \boldsymbol{\epsilon}_{t-1} + \mathbf{\Psi}_2 \boldsymbol{\epsilon}_{t-2} + \cdots = \boldsymbol{\mu} + \mathbf{\Psi}(L) \boldsymbol{\epsilon}_t$</li><li>**$\mathbf{\Psi}_s$ 的含义**：$\partial \mathbf{y}_{t+s} / \partial \boldsymbol{\epsilon}_t' = \mathbf{\Psi}_s$——第 s 期脉冲响应矩阵</li><li><strong>递归计算</strong>：$\mathbf{\Psi}_s = \sum_{j=1}^{\min(s,p)} \mathbf{\Phi}_j \mathbf{\Psi}_{s-j}$，$\mathbf{\Psi}_0 = \mathbf{I}_n$</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>为什么需要 VMA(∞)？</strong> VAR 的系数矩阵 $\mathbf{\Phi}_j$ 只告诉你"直接"的滞后关系。但要回答"M2 涨了一块钱，3 个月后 CPI 变多少？"——冲击不仅通过 $\mathbf{\Phi}_1$ 直接影响下一期，还通过链式传导（M2 → 下期 M2 → 下下期 CPI → ……）持续蔓延。只有把 VAR 展开成无限阶移动平均，才能完整捕捉这个传导链。</p>
+
+<p>在平稳条件下，VAR(p) 可写为 VMA(∞)：</p>
+
+<div class="math-p">$$\mathbf{y}_t = \boldsymbol{\mu} + \sum_{s=0}^{\infty} \mathbf{\Psi}_s \boldsymbol{\epsilon}_{t-s} = \boldsymbol{\mu} + \mathbf{\Psi}(L) \boldsymbol{\epsilon}_t \tag{4}$$</div>
+
+<p>其中 $\mathbf{\Psi}_0 = \mathbf{I}_n$，$\mathbf{\Psi}(L) = [\mathbf{\Phi}(L)]^{-1}$。$\mathbf{\Psi}_s$ 的第 $(i,j)$ 个元素的含义是：</p>
+
+<div class="math-p">$$\frac{\partial y_{i,t+s}}{\partial \epsilon_{jt}} = \Psi_{s,ij}$$</div>
+
+<p>翻译：第 t 期给第 j 个变量的新息一单位冲击，s 期后第 i 个变量偏离基准多少。这正是脉冲响应函数的原始形态。</p>
+
+<p><strong>递归计算</strong>——从 $\mathbf{\Phi}(L) \mathbf{\Psi}(L) = \mathbf{I}_n$，令 L 的各次幂系数为零：</p>
+
+<div class="math-p">$$\mathbf{\Psi}_s = \sum_{j=1}^{\min(s,p)} \mathbf{\Phi}_j \mathbf{\Psi}_{s-j}, \quad s = 1, 2, \ldots \tag{5}$$</div>
+
+<p>初始条件：$\mathbf{\Psi}_0 = \mathbf{I}_n$，$s < 0$ 时 $\mathbf{\Psi}_s = \mathbf{0}$。通俗解释：第 s 期响应 = $\mathbf{\Phi}_1 \mathbf{\Psi}_{s-1} + \mathbf{\Phi}_2 \mathbf{\Psi}_{s-2} + \cdots$（加到 p 项为止）。例如 VAR(1) 时 $\mathbf{\Psi}_s = \mathbf{\Phi}_1^s$（与标量 AR(1) 的 $\phi^s$ 完全对应）；VAR(2) 时 $\mathbf{\Psi}_1 = \mathbf{\Phi}_1$，$\mathbf{\Psi}_2 = \mathbf{\Phi}_1^2 + \mathbf{\Phi}_2$。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec3"></a>
+<h2>§3 VAR 滞后阶数选择 ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷简答题第2题第（1）问）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：VAR 中 p 选多大？p 太小遗漏动态，p 太大参数爆炸。</li><li><strong>三大信息准则</strong>：AIC、BIC（SIC）、HQIC——与 ARMA 定阶逻辑一致，推广到多变量</li><li><strong>p 过小（欠拟合）的后果</strong>：</li><li>残差存在自相关（模型设定错误）</li><li>参数估计有偏且不一致</li><li>预测能力差</li><li><strong>p 过大（过参数化）的后果</strong>：</li><li>消耗自由度（每个方程有 $np + 1$ 个参数）</li><li>引发多重共线性</li><li>参数标准误增大，估计效率降低</li><li><strong>样本外预测能力变差</strong></li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<blockquote><strong>考试定位</strong>：简答题第2题第(1)问。核心考点：三大信息准则 + p 过小/过大的后果。</blockquote>
+
+<p><strong>核心矛盾</strong>：p 太小 → 遗漏动态传导机制（"近视"）；p 太大 → 参数爆炸（每多一阶多 $n^2$ 个参数），自由度耗尽。</p>
+
+<p><strong>三大信息准则</strong>：核心思想是"拟合优度 vs 模型复杂度"的权衡。设总参数个数 $k = n(np+1) = n^2 p + n$，残差协方差矩阵的行列式为 $|\hat{\mathbf{\Omega}}_p|$（越小 = 拟合越好）：</p>
+
+<div class="math-p">$$AIC(p) = \ln|\hat{\mathbf{\Omega}}_p| + \frac{2}{T} k \tag{6}$$</div>
+
+<div class="math-p">$$BIC(p) = \ln|\hat{\mathbf{\Omega}}_p| + \frac{\ln T}{T} k \tag{7}$$</div>
+
+<div class="math-p">$$HQIC(p) = \ln|\hat{\mathbf{\Omega}}_p| + \frac{2\ln(\ln T)}{T} k \tag{8}$$</div>
+
+<p>选择使准则值最小的 p。</p>
+
+<p><strong>三种准则的行为差异（判断题高频考点）</strong>：</p>
+<ul><li><strong>AIC</strong>：惩罚最轻（$2/T$），倾向选较大的 p，有过拟合倾向，但小样本预测表现更好。</li><li><strong>BIC</strong>（SIC/SC）：惩罚最重（$\ln T / T$，$T>7$ 时 $\ln T > 2$），倾向精简模型，具有<strong>一致性</strong>（$T \to \infty$ 时以概率 1 选出真值），但小样本易<strong>低估</strong> p。</li><li><strong>HQIC</strong>：介于两者之间，也是一致性准则。</li></ul>
+
+<p><strong>p 过小（欠拟合）的后果</strong>：</p>
+<ol><li><strong>遗漏动态结构</strong>：滞后 2 期及以后的传导渠道被忽略。</li><li><strong>残差存在自相关</strong>：遗漏的滞后信息"跑"进残差 → 模型设定错误。</li><li><strong>参数估计有偏且不一致</strong>：OLS 正交条件被破坏。</li><li><strong>预测能力差</strong>：模型未捕捉完整动态。</li></ol>
+
+<p><strong>p 过大（过参数化）的后果</strong>：</p>
+<ol><li><strong>自由度消耗严重</strong>：n=3、p=8 时每方程 25 个参数。</li><li><strong>多重共线性加剧</strong>：$\mathbf{y}_{t-1}, \ldots, \mathbf{y}_{t-p}$ 高度相关 → OLS 估计不稳定。</li><li><strong>标准误膨胀</strong>：系数方差增大，显著关系变不显著。</li><li><strong>样本外预测变差</strong>（考试反复强调）：过参数化完美拟合样本内噪声（overfitting），样本外误差反增。</li></ol>
+
+<p><strong>实践策略</strong>：(1) 综合 AIC/BIC/HQIC 判断——结构分析用 BIC，预测用 AIC；(2) 定阶后用 <code>varlmar</code> 做残差自相关 LM 检验，通不过就增大 p；(3) 结合经济理论（如货币政策通常 4-6 季度传导滞后）。</p>
+
+<pre class="stata-code"><code>* 选择滞后阶数
+varsoc cpi m2, maxlag(8)
+* 输出三列：AIC / HQIC / SBIC
+* 星号(*)所在行即为该准则的最优阶数</code></pre>
+
+<pre class="stata-code"><code>* 残差自相关诊断（通不过就增大 p）
+var cpi m2, lags(1/4)
+varlmar
+* p &gt; 0.05 → 残差为白噪声 → 通过</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec4"></a>
+<h2>§4 格兰杰因果检验（VAR 框架）</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷材料分析题第（3）问 + 简答题相关）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：在 VAR 系统中，如何判断一个变量是否有助于预测另一个变量？</li><li><strong>格兰杰因果检验（VAR 框架）</strong>：</li><li>在 VAR(p) 中，检验 $x$ 的所有滞后项在 $y$ 的方程中的联合显著性</li><li>$H_0$：$\phi_{yx,1} = \phi_{yx,2} = \cdots = \phi_{yx,p} = 0$（x 不格兰杰导致 y）</li><li>检验统计量：Wald $\chi^2(p)$ 或 F 统计量</li><li><strong>双向格兰杰因果</strong>：x → y 且 y → x（反馈关系）</li><li><strong>注意</strong>：格兰杰因果 ≠ 真正因果关系</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<blockquote><strong>考试定位</strong>：材料分析题第(3)问——在 VAR 框架下检验格兰杰因果并解读。<strong>核心陷阱：格兰杰因果 ≠ 真正因果。</strong></blockquote>
+
+<p><strong>核心思想</strong>：如果变量 x 的过去值包含有助于预测 y 未来值的信息（在已使用 y 自身过去值的基础上），则称 x 是 y 的"格兰杰原因"。关键是"预测能力"而非"因果关系"。</p>
+
+<p><strong>检验设定</strong>：在双变量 VAR(p) 中，检验 $y_2$ 不格兰杰导致 $y_1$ 等价于：</p>
+
+<div class="math-p">$$H_0: \Phi_{12}^{(1)} = \Phi_{12}^{(2)} = \cdots = \Phi_{12}^{(p)} = 0$$</div>
+
+<p>这是 p 个线性约束的联合显著性检验，用 Wald $\chi^2(p)$ 或 F 统计量：</p>
+
+<div class="math-p">$$F = \frac{(RSS_0 - RSS_1) / p}{RSS_1 / (T - 2p - 1)} \tag{9}$$</div>
+
+<p>其中 $RSS_0$ 是仅用 $y_1$ 滞后项的受限模型残差平方和，$RSS_1$ 是加入 $y_2$ 滞后项的无限制模型残差平方和。若 F 值过大（p 值 < 0.05），拒绝原假设 → $y_2$ 格兰杰导致 $y_1$。</p>
+
+<p><strong>双向格兰杰因果</strong>：若同时拒绝两个方向的原假设，存在<strong>反馈关系</strong>——M2 和 CPI 常互相"格兰杰导致"。</p>
+
+<p><strong>格兰杰因果 ≠ 真正因果</strong>——材料分析题固定得分点：</p>
+<ul><li>格兰杰因果只检验<strong>预测能力</strong>，不涉及因果识别。</li><li>遗漏变量（第三因素 z 同时驱动 x 和 y）可导致虚假的格兰杰因果。</li><li>预期效应可使格兰杰因果方向与真实因果方向相反。</li></ul>
+
+<pre class="stata-code"><code>* 格兰杰因果检验
+var cpi m2, lags(1/4)
+vargranger
+* 看每行的 chi2 和 p 值
+* p &lt; 0.05 → 拒绝"不格兰杰导致"的原假设</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec5"></a>
+<h2>§5 正交脉冲响应函数（OIRF） vs 广义脉冲响应函数（GIRF） ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷简答题第2题第（2）问直接考点）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：脉冲响应函数需要"一单位冲击"——但 VAR 的误差项 $\boldsymbol{\epsilon}_t$ 的各分量是同期相关的（$\mathbf{\Omega}$ 不是对角阵），不能直接对每个分量独立冲击。如何分离？</li><li><strong>正交脉冲响应（OIRF）——Cholesky 分解</strong>：</li><li>将 $\mathbf{\Omega}$ 分解为 $\mathbf{P}\mathbf{P}'$（Cholesky 分解），$\mathbf{P}$ 为下三角矩阵</li><li>正交冲击 $\mathbf{w}_t = \mathbf{P}^{-1} \boldsymbol{\epsilon}_t$，满足 $E(\mathbf{w}_t \mathbf{w}_t') = \mathbf{I}_n$</li><li><strong>致命缺陷</strong>：结果取决于变量的排列顺序！不同的 Cholesky 排序 → 不同的正交冲击 → 不同的脉冲响应图</li><li><strong>广义脉冲响应（GIRF）——Pesaran & Shin (1998)</strong>：</li><li>不依赖 Cholesky 分解，不依赖变量排序</li><li>利用条件期望：$GIRF_y(h, \delta_j, \mathcal{F}_{t-1}) = E(y_{t+h} | \epsilon_{jt} = \delta_j, \mathcal{F}_{t-1}) - E(y_{t+h} | \mathcal{F}_{t-1})$</li><li>GIRF 结果唯一，不受排序影响——更稳健客观</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<blockquote><strong>考试定位</strong>：简答题第2题第(2)问——核心答案就一句话：<strong>OIRF 依赖 Cholesky 分解，结果随变量排序而变；GIRF 不依赖排序，结果唯一。</strong> 但你必须理解"为什么"。</blockquote>
+
+<p><strong>问题的根源</strong>：VMA(∞) 中 $\Psi_{s,ij} = \partial y_{i,t+s} / \partial \epsilon_{jt}$ 看似直接，但 $\boldsymbol{\epsilon}_t$ 的协方差矩阵 $\mathbf{\Omega}$ 一般不是对角阵——各分量同期相关。"单独改变 $\epsilon_{1t}$ 而不影响 $\epsilon_{2t}$"这个实验在现实中不成立。</p>
+
+<p><strong>方案一：正交脉冲响应（OIRF）——Cholesky 分解</strong></p>
+
+<p>对 $\mathbf{\Omega}$ 做 Cholesky 分解 $\mathbf{\Omega} = \mathbf{P}\mathbf{P}'$（$\mathbf{P}$ 为下三角矩阵），定义正交冲击 $\mathbf{w}_t = \mathbf{P}^{-1} \boldsymbol{\epsilon}_t$。可验证 $E(\mathbf{w}_t \mathbf{w}_t') = \mathbf{I}_n$——各分量方差为 1 且互不相关。代入 VMA(∞)：</p>
+
+<div class="math-p">$$\mathbf{y}_t = \boldsymbol{\mu} + \sum_{s=0}^{\infty} \mathbf{\Psi}_s \mathbf{P} \mathbf{w}_{t-s} = \boldsymbol{\mu} + \sum_{s=0}^{\infty} \mathbf{\Theta}_s \mathbf{w}_{t-s}$$</div>
+
+<div class="math-p">$$\mathbf{\Theta}_s = \mathbf{\Psi}_s \mathbf{P} \tag{10}$$</div>
+
+<p><strong>OIRF 的致命缺陷——排序依赖性</strong>：$\mathbf{P}$ 是下三角矩阵，Cholesky 分解不唯一——依赖于变量排列顺序。排第一的变量被假定"同期不受其他变量影响"（最外生），排最后的"同期受所有变量影响"（最内生）。**排序一变，$\mathbf{P}$ 就变，$\mathbf{\Theta}_s$ 跟着变——结论可能完全不同！** 你的"科学结论"竟取决于你排列变量的顺序——这显然不客观。</p>
+
+<p><strong>方案二：广义脉冲响应（GIRF）——Pesaran & Shin (1998)</strong></p>
+
+<p>GIRF 放弃正交化，直接基于条件期望：给定第 j 个变量受到一个标准差冲击时，整个系统的预期变化：</p>
+
+<div class="math-p">$$GI_y(n, \delta_j, \mathcal{F}_{t-1}) = E(\mathbf{y}_{t+n} \mid \epsilon_{jt} = \delta_j, \mathcal{F}_{t-1}) - E(\mathbf{y}_{t+n} \mid \mathcal{F}_{t-1})$$</div>
+
+<p>假设 $\boldsymbol{\epsilon}_t$ 服从多元正态，利用 $E(\boldsymbol{\epsilon}_t \mid \epsilon_{jt} = \delta_j) = \mathbf{\Omega} \mathbf{e}_j \sigma_{jj}^{-1} \delta_j$，取冲击大小为一个标准差 $\delta_j = \sqrt{\omega_{jj}}$：</p>
+
+<div class="math-p">$$GIRF(n) = \frac{\mathbf{\Psi}_n \mathbf{\Omega} \mathbf{e}_j}{\sqrt{\omega_{jj}}} \tag{11}$$</div>
+
+<p><strong>GIRF 的核心优势</strong>：</p>
+<ol><li><strong>不依赖变量排序</strong>：公式中不涉及 Cholesky 分解或三角矩阵——结果客观、唯一、可复现。</li><li><strong>反映"历史典型"冲击模式</strong>：隐含地纳入了其他变量与第 j 个变量的同期联动——更符合经济现实。</li><li><strong>渐近分布可直接推导</strong>：通过 Delta 方法得置信区间，不依赖 Bootstrap。</li></ol>
+
+<p><strong>OIRF vs GIRF 核心对比（必背）</strong>：</p>
+
+<table class="md-table"> <tr><th>维度</th><th>正交 IRF (OIRF)</th><th>广义 IRF (GIRF)</th></tr> <tr><td>识别策略</td><td>Cholesky 分解 → 正交冲击</td><td>条件期望 → 利用历史相关性</td></tr> <tr><td>排序依赖性</td><td><strong>依赖</strong>——排序变，结果变</td><td><strong>不依赖</strong>——结果唯一</td></tr> <tr><td>经济假设</td><td>需要"外生性"排序的理论依据</td><td>不需人为排序，更客观</td></tr> <tr><td>冲击解释</td><td>孤立的结构性冲击</td><td>"历史典型"的综合冲击</td></tr> <tr><td>提出者</td><td>Sims (1980)</td><td>Pesaran &amp; Shin (1998)</td></tr> </table>
+
+<pre class="stata-code"><code>* 正交脉冲响应（默认 Cholesky，注意变量排序影响！）
+var cpi m2, lags(1/4)
+irf create order1, step(10) set(irf_results, replace)
+
+* 画出正交 IRF
+irf graph oirf, impulse(cpi m2) response(cpi m2)
+
+* 改变排序看差异——m2 排前面
+var m2 cpi, lags(1/4)
+irf create order2, step(10) set(irf_results2, replace)
+* 对比两个排序下的图——会看到差异！</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec6"></a>
+<h2>§6 预测误差方差分解（FEVD） ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷简答题第2题第（3）问直接考点）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：CPI 的波动中，有多少比例是由 M2 冲击贡献的？多少是由自身冲击贡献的？——FEVD 回答这个问题。</li><li><strong>脉冲响应函数 vs FEVD</strong>：</li><li>IRF 回答"如何响应"：方向 + 幅度 + 动态路径</li><li>FEVD 回答"贡献多大"：每种冲击对预测误差方差的贡献比例（百分比）</li><li><strong>FEVD 的计算</strong>：</li><li>h 步预测误差：$\mathbf{y}_{t+h} - \hat{\mathbf{y}}_{t+h|t} = \sum_{s=0}^{h-1} \mathbf{\Psi}_s \boldsymbol{\epsilon}_{t+h-s}$</li><li>方差分解：第 j 个冲击对第 i 个变量 h 步预测误差方差的贡献比例</li><li><strong>FEVD 的排序依赖性</strong>：基于 Cholesky 的 FEVD 同样受变量排序影响（广义 FEVD 可避免）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<blockquote><strong>考试定位</strong>：简答题第2题第(3)问。核心答案：IRF 回答"如何响应"（方向/幅度/路径），FEVD 回答"贡献多大"（百分比分解）。两者互补。</blockquote>
+
+<p><strong>FEVD 问的是什么？</strong> IRF 告诉你 M2 冲击后 CPI 在各期怎么变化，但无法告诉你：CPI 的总波动中，多少是 M2 冲击造成的？多少是 CPI 自身冲击？多少是利率冲击？<strong>FEVD 就是回答"百分比归属"的工具。</strong></p>
+
+<p><strong>计算原理</strong>：s 步预测误差为未来新冲击的累积：</p>
+
+<div class="math-p">$$\mathbf{e}_{t+s|t} = \mathbf{y}_{t+s} - \hat{\mathbf{y}}_{t+s|t} = \sum_{k=0}^{s-1} \mathbf{\Psi}_k \boldsymbol{\epsilon}_{t+s-k} \tag{12}$$</div>
+
+<p>用正交冲击 $\mathbf{\Theta}_k = \mathbf{\Psi}_k \mathbf{P}$ 重写后，第 i 个变量的 MSE 为各正交冲击贡献之和。第 j 个冲击对第 i 个变量 s 步预测误差方差的贡献比例为：</p>
+
+<div class="math-p">$$R_{i,j}^2(s) = \frac{\sum_{k=0}^{s-1} (\Theta_{k,ij})^2}{\sum_{j=1}^{n} \sum_{k=0}^{s-1} (\Theta_{k,ij})^2} \times 100\% \tag{13}$$</div>
+
+<p>显然 $\sum_{j=1}^{n} R_{i,j}^2(s) = 1$——所有冲击贡献之和必为 100%。</p>
+
+<p><strong>FEVD 解读要领</strong>：(1) 短期（s 小）→ 自身冲击占主导；长期（s 大）→ 其他变量贡献上升，反映互动增强。(2) 自身占比衰减快 → 该变量内生性强；始终接近 100% → 相对"独立"。(3) 基于 Cholesky 的 FEVD 同样受排序影响——广义 FEVD 可避免。</p>
+
+<p><strong>IRF vs FEVD 对比（必背）</strong>：</p>
+
+<table class="md-table"> <tr><th>维度</th><th>脉冲响应函数 (IRF)</th><th>方差分解 (FEVD)</th></tr> <tr><td>回答的问题</td><td><strong>"如何"响应？</strong></td><td><strong>"多少"贡献？</strong></td></tr> <tr><td>输出内容</td><td>方向 + 幅度 + 动态路径（曲线）</td><td>百分比分解（数字）</td></tr> <tr><td>时间维度</td><td>逐期追踪响应轨迹</td><td>给定预测期的累计贡献</td></tr> <tr><td>互补关系</td><td colspan="2" style="text-align:center;"><strong>IRF 看"怎么动"，FEVD 看"谁动得多"——两者缺一不可</strong></td></tr> </table>
+
+<pre class="stata-code"><code>* FEVD 表格（在 irf create 之后）
+irf table fevd, impulse(cpi m2) response(cpi) noci
+
+* FEVD 图
+irf graph fevd, impulse(cpi m2) response(cpi)</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec7"></a>
+<h2>§7 Local Projection（Jordà, 2005）</h2>
+
+<p><strong>重要性</strong>：★★ 重要（课堂提及，需了解概念）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：传统 VAR 脉冲响应依赖于正确的 VAR 设定——如果 VAR 设定错误（遗漏变量、错误的滞后阶数），脉冲响应也会有偏。有没有不依赖 VAR 设定的方法？</li><li><strong>Local Projection 的核心思想</strong>：</li><li>对每个预测期 h 单独做一个回归：$y_{t+h} = \alpha_h + \beta_h x_t + \text{controls} + \varepsilon_{t+h}$</li><li>$\beta_h$ 就是变量 y 对 x 冲击的第 h 期脉冲响应</li><li><strong>优势</strong>：不依赖 VAR 设定（对模型误设更稳健）；易加入非线性效应和控制变量</li><li><strong>劣势</strong>：效率略低于正确设定的 VAR（没有利用 VAR 的参数约束）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>动机</strong>：传统 IRF 完全依赖 VAR 的正确设定。如果选错 p、遗漏变量、或线性假设不成立，IRF 也跟着偏。LP 的解决思路极其直接：<strong>不建 VAR</strong>，对每个预测期 h 单独跑回归：</p>
+
+<div class="math-p">$$y_{t+h} = \alpha_h + \beta_h s_t + \boldsymbol{\gamma}_h' \mathbf{x}_t + v_{t+h} \tag{14}$$</div>
+
+<p>其中 $s_t$ 是政策冲击变量，$\mathbf{x}_t$ 是控制变量（含 y 和 s 的滞后项），$\beta_h$ 就是第 h 期脉冲响应估计。</p>
+
+<p><strong>LP vs VAR</strong>：(1) LP 对模型误设更稳健——不依赖 VAR 设定，易加非线性项，天然兼容面板和 DiD 框架；(2) LP 效率低于正确设定的 VAR（不利用参数跨期约束），误差项 $v_{t+h}$ 为 MA(h-1) 需 HAC 标准误。一句话：LP 是 VAR 的<strong>稳健替代</strong>而非<strong>取代</strong>。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec8"></a>
+<h2>§8 材料分析题专题：VAR 实证全流程</h2>
+
+<p><strong>重要性</strong>：★★★ 必考</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>完整实证流程</strong>：</li></ul>
+<ol><li>单整阶数判断（ADF）→ 确认变量为 I(1)</li><li>若 I(1)，需判断能否建立 VAR（不能！）→ 差分变 I(0) 或检查协整</li><li>差分后建 VAR：<code>varsoc</code> 选滞后阶数</li><li>估计 VAR：<code>var D.y D.x, lags(p)</code></li><li>格兰杰因果：<code>vargranger</code></li><li>脉冲响应：<code>irf create</code> → <code>irf graph</code></li><li>FEVD：<code>irf table fevd</code></li><li>结论的经济含义</li></ol>
+
+<h3>二、重点内容申明</h3>
+
+<blockquote><strong>考试定位</strong>：材料分析题给出变量和部分检验结果，要求判断单整阶数、检验协整、选模型形式，并进行格兰杰因果和脉冲响应分析。</blockquote>
+
+<p><strong>完整实证流程</strong>：</p>
+
+<ol><li><strong>单整阶数判断</strong>：ADF 检验 → 水平值非平稳、一阶差分平稳 → I(1)。<strong>I(1) 不能直接建 VAR</strong>，统计推断失效。</li><li><strong>协整检验</strong>：Johansen 或 EG 两步法。有协整 → VECM；无协整 → 差分后建 VAR。</li><li><strong>差分后定阶</strong>：<code>varsoc</code> 综合 AIC/BIC/HQIC。</li><li><strong>估计 VAR</strong> + <strong>残差诊断</strong>（LM 检验 + 稳定性检查）。</li><li><strong>格兰杰因果</strong>：<code>vargranger</code> → 注意区分"格兰杰因果"与"真正因果"。</li><li><strong>脉冲响应</strong>：<code>irf create</code> + <code>irf graph</code> → 关注方向、幅度、持续性、显著性。</li><li><strong>方差分解</strong>：<code>irf table fevd</code> → 量化各冲击的贡献比例。</li></ol>
+
+<p><strong>Stata 完整代码</strong>：</p>
+
+<pre class="stata-code"><code>* ====== 第1步: 导入数据 ======
+use "macro_data.dta", clear
+tsset time
+
+* ====== 第2步: 单整阶数判断 ======
+dfuller cpi, lags(4)        // 水平值 → p &gt; 0.05 → 非平稳
+dfuller m2, lags(4)
+dfuller D.cpi, lags(4)      // 一阶差分 → p &lt; 0.05 → I(1)
+dfuller D.m2, lags(4)
+
+* ====== 第3步: 协整检验 ======
+vecrank cpi m2, lags(4)
+* rank=0 → 无协整 → 差分后建 VAR
+
+* ====== 第4步: 定阶 + 估计 ======
+varsoc D.cpi D.m2, maxlag(8)
+var D.cpi D.m2, lags(1/4)
+
+* ====== 第5步: 残差诊断 ======
+varlmar                     // LM 检验 → p &gt; 0.05 通过
+varstable, graph            // 特征值全在单位圆内 → 稳定
+
+* ====== 第6步: 格兰杰因果 ======
+vargranger
+
+* ====== 第7步: 脉冲响应 ======
+irf create model1, step(12) set(irf_results, replace)
+irf graph oirf, impulse(D.cpi D.m2) response(D.cpi D.m2)
+
+* ====== 第8步: 方差分解 ======
+irf table fevd, impulse(D.cpi D.m2) response(D.cpi) noci
+irf graph fevd, impulse(D.cpi D.m2) response(D.cpi)</code></pre>
+
+<p><strong>答题话术要点</strong>：</p>
+<ul><li>单整判断："ADF 统计量大于临界值 → 不拒绝单位根 → 非平稳；一阶差分后小于临界值 → I(1)。"</li><li>格兰杰因果："p < 0.05 → 拒绝原假设 → 存在格兰杰因果关系。但格兰杰因果不等同于真正因果关系。"</li><li>脉冲响应："第 k 期达最大响应后逐渐衰减/收敛 → 冲击具有短期效应、长期消退。"</li></ul>
+
+<hr>
+
+<hr>
+
+<a id="sec9"></a>
+<h2>§9 全章总结与综合习题</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<p>（见重点内容申明）</p>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>五条核心小结</strong>：</p>
+
+<ol><li><strong>VAR 是什么</strong>：AR 的向量推广——所有变量的滞后项一起解释每个变量，不预设因果方向。</li><li><strong>定阶是关键</strong>：p 太小 → 遗漏动态、残差自相关、估计不一致；p 太大 → 自由度耗尽、多重共线性、预测崩盘。<strong>BIC 惩罚更重、选得更小（一致性），AIC 倾向更大 p（预测导向）。</strong></li><li><strong>IRF 演变链</strong>：$\mathbf{\Psi}_s$（非正交）→ $\mathbf{\Theta}_s = \mathbf{\Psi}_s \mathbf{P}$（正交，排序敏感）→ GIRF（广义，排序无关）。考试就考"排序依赖 vs 排序无关"。</li><li><strong>IRF 与 FEVD 互补</strong>：IRF 看"怎么动"（方向+路径），FEVD 看"谁动得多"（百分比）。</li><li><strong>格兰杰因果边界</strong>：检验的是"预测能力"，不是"真实因果"——材料分析题固定得分点。</li></ol>
+
+<p><strong>VAR 分析决策树</strong>：</p>
+
+<pre class="code-block"><code>数据 → ADF 检验
+  ├─ I(0)：直接建 VAR
+  └─ I(1)：
+       ├─ 有协整 → VECM
+       └─ 无协整 → 差分后建 VAR
+            ↓  varsoc 定阶 → var 估计 → varlmar 诊断
+            ↓
+     ┌──────────┼──────────┐
+  vargranger  irf create  irf table fevd
+  (预测关系)  (动态响应)   (方差贡献)</code></pre>
+
+<p><strong>速记口诀</strong>：</p>
+
+<blockquote>"正交靠排序，换序就换命；广义不挑序，结果唯一定。"（OIRF vs GIRF）
+"脉冲管怎么动，方差管谁更大；一个画曲线，一个算百分比。"（IRF vs FEVD）
+"VAR 参数 $n^2 p$，BIC 惩罚 $\ln T$，定阶不能只看一个准则。"</blockquote>
+
+<p><strong>四个考试核心</strong>：定阶 AIC/BIC 辨析、OIRF vs GIRF 排序依赖性、IRF vs FEVD 功能区分、格兰杰因果正确解读——理解逻辑关系比死记公式重要得多。</p>
+
+<hr>
+
+  </main>
+</div>
+<button id="btt" title="回到顶部" aria-label="回到顶部">↑</button>
+<div class="footer">2026-06-25 · 三段式复习资料 · 脉络梳理 + 重点内容申明 + 习题</div>
+<script>
+// 暗色模式 (localStorage key per chapter)
+const LS_KEY = '补充： 向量自回归模型';
+const themeBtn = document.getElementById('themeBtn');
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️ 亮色' : '🌙 暗色';
+  try { localStorage.setItem(LS_KEY, d ? '1' : '0') } catch(e) {}
+}
+const saved = (() => { try { return localStorage.getItem(LS_KEY) } catch(e) { return null } })();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+// 移动端目录
+const tocBtn = document.getElementById('tocBtn');
+tocBtn.onclick = () => {
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+};
+// 进度条
+const pbar = document.getElementById('pbar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  pbar.style.width = (h > 0 ? (scrollY / h * 100) : 0) + '%';
+  document.getElementById('btt').style.display = scrollY > 400 ? 'flex' : 'none';
+}, {passive: true});
+document.getElementById('btt').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+// 侧边栏高亮
+const sectLinks = Array.from(document.querySelectorAll('.sidebar a[data-sec]'));
+const sections = sectLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+const obs = new IntersectionObserver((es) => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      sectLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === e.target.id));
+    }
+  });
+}, {rootMargin: '-80px 0px -70% 0px'});
+sections.forEach(s => obs.observe(s));
+function expandAll() {
+  document.querySelectorAll('details').forEach(d => d.open = true);
+}
+</script>
+</body>
+</html>

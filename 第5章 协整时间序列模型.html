@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第5章 协整时间序列模型 — 三段式复习骨架</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   三段式复习资料 · 设计系统 V2
+   从零构建，无原项目预置残留
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  /* 暖白基调 — 纸质书感 */
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+
+  /* 代码区 */
+  --code-bg: #1a1e2b;
+  --code-text: #d6deeb;
+  --code-accent: #82aaff;
+
+  /* 主题色系 */
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+
+  /* 功能色 */
+  --success: #3b7a4b;
+  --success-lt: #edf6ef;
+  --warn: #a06830;
+  --warn-lt: #fdf6ee;
+  --danger: #b33a3a;
+  --danger-lt: #fdf0f0;
+  --purple: #6b4c9a;
+  --purple-lt: #f4f0f8;
+  --cyan: #2d7f8e;
+  --cyan-lt: #edf6f8;
+
+  /* 排版 */
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Source Code Pro', monospace;
+
+  --maxw: 1100px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --code-bg: #0d0f14;
+  --code-text: #c8d6e5;
+  --code-accent: #82aaff;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --success-lt: #1a2e1e;
+  --warn: #d4a258;
+  --warn-lt: #302418;
+  --danger: #d46565;
+  --danger-lt: #301c1c;
+  --purple: #9b7cc4;
+  --purple-lt: #241e30;
+  --cyan: #5aaab8;
+  --cyan-lt: #18282c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+
+/* ── Top Navigation Bar ───────────────────────────── */
+.top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(253,251,247,.9);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:background .3s;
+}
+html.dark .top-bar{background:rgba(17,19,24,.9)}
+.top-inner{
+  max-width:var(--maxw);margin:0 auto;
+  padding:12px 28px;display:flex;align-items:center;gap:20px;
+}
+.top-inner h1{font-size:15px;font-weight:600;font-family:var(--font-heading);letter-spacing:.01em}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Progress Bar ─────────────────────────────────── */
+.progress-wrap{height:2px;background:transparent}
+.progress-bar{
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--cyan));
+  transition:width .2s ease-out;
+}
+
+/* ── Layout ────────────────────────────────────────── */
+.layout{
+  max-width:var(--maxw);margin:0 auto;
+  display:grid;grid-template-columns:280px 1fr;gap:44px;padding:32px 28px 48px;
+}
+
+/* ── Sidebar ───────────────────────────────────────── */
+.sidebar{
+  position:sticky;top:80px;align-self:start;
+  max-height:calc(100vh - 120px);overflow-y:auto;
+  padding:16px 0;
+}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px}
+.sidebar-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--text3);
+  padding:4px 14px 8px;font-family:var(--font-heading);
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  text-decoration:none;color:var(--text2);font-size:13px;
+  font-family:var(--font-heading);border-left:3px solid transparent;
+  transition:all .18s;
+  line-height:1.45;
+}
+.sidebar a .sec-num{
+  font-size:11px;font-weight:700;color:var(--accent);
+  min-width:26px;opacity:.75;
+}
+.sidebar a:hover{
+  background:var(--card);color:var(--text);
+  border-left-color:var(--accent-lt);
+}
+.sidebar a.active{
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  color:var(--accent);border-left-color:var(--accent);font-weight:600;
+}
+.sidebar a.active .sec-num{opacity:1}
+.sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lt)}
+
+/* ── Main Content ──────────────────────────────────── */
+.main{min-width:0;counter-reset:exercise}
+
+/* Section header */
+.main h2{
+  font-family:var(--font-heading);font-size:26px;font-weight:800;
+  margin:56px 0 16px;padding-top:20px;
+  border-top:3px solid var(--accent);color:var(--accent-dk);
+  letter-spacing:.02em;text-wrap:balance;
+}
+.main h2:first-of-type{border-top:none;margin-top:0;padding-top:0}
+
+/* Sub-section */
+.main h3{
+  font-family:var(--font-heading);font-size:19px;font-weight:700;
+  margin:36px 0 12px;color:var(--accent);
+  padding-left:12px;border-left:4px solid var(--accent);text-wrap:balance;
+}
+
+/* Sub-sub-section */
+.main h4{
+  font-family:var(--font-heading);font-size:16px;font-weight:600;
+  margin:24px 0 8px;color:var(--text);text-wrap:balance;
+}
+
+/* Paragraph */
+.main p{margin:12px 0;text-indent:2em}
+.main p:first-of-type{text-indent:0}
+
+/* Lists */
+.main ul,.main ol{margin:10px 0;padding-left:28px}
+.main li{margin:6px 0;padding-left:4px}
+.main li::marker{color:var(--accent)}
+
+/* Inline text */
+.main strong{color:var(--text);font-weight:700}
+.main em{font-style:italic;color:var(--text2)}
+.main a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-lt)}
+.main a:hover{border-bottom-color:var(--accent)}
+
+/* Blockquote — 用于重要性标注和提示 */
+.main blockquote{
+  margin:20px 0;padding:16px 20px;
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+  color:var(--text2);font-size:15px;
+}
+.main blockquote strong{color:var(--accent)}
+
+/* 隐藏正文中的冗余文本目录（侧边栏已提供导航） */
+.inline-toc{display:none}
+/* Horizontal rule */
+hr{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:40px 0;
+}
+
+/* ── Code ──────────────────────────────────────────── */
+code{
+  background:var(--accent-lt);padding:2px 7px;border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:.88em;color:var(--accent-dk);
+}
+pre.stata-code,pre.code-block{
+  background:var(--code-bg);color:var(--code-text);
+  padding:20px 24px;border-radius:var(--radius);overflow-x:auto;
+  font-family:var(--font-mono);font-size:13.5px;line-height:1.65;
+  margin:18px 0;box-shadow:var(--shadow-card);
+}
+pre.stata-code code,pre.code-block code{
+  background:transparent;padding:0;color:inherit;font-size:inherit;
+}
+
+/* ── Tables ────────────────────────────────────────── */
+.md-table{
+  border-collapse:collapse;width:100%;margin:18px 0;font-size:14px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-card);
+}
+.md-table th,.md-table td{
+  border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;
+}
+.md-table th{background:var(--accent);color:#fff;font-weight:600;font-family:var(--font-heading)}
+.md-table tr:nth-child(2n) td{background:var(--card)}
+html.dark .md-table th{background:var(--accent-dk)}
+
+/* ── Callout Cards ─────────────────────────────────── */
+.callout{
+  margin:18px 0;padding:16px 20px;border-radius:var(--radius);
+  border-left:5px solid var(--accent);background:var(--accent-lt);
+  box-shadow:var(--shadow-card);break-inside:avoid;
+}
+.callout.warn{border-color:var(--warn);background:var(--warn-lt)}
+.callout.danger{border-color:var(--danger);background:var(--danger-lt)}
+.callout.success{border-color:var(--success);background:var(--success-lt)}
+.callout.purple{border-color:var(--purple);background:var(--purple-lt)}
+.callout.cyan{border-color:var(--cyan);background:var(--cyan-lt)}
+
+/* ── Exercise (details/summary) ────────────────────── */
+details{
+  margin:12px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-card);
+  transition:box-shadow .2s;break-inside:avoid;
+}
+details:hover{box-shadow:var(--shadow-hover)}
+details summary{
+  cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;
+  font-family:var(--font-heading);color:var(--text);
+  list-style:none;display:flex;align-items:center;gap:8px;
+  user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{
+  content:'▸';color:var(--accent);font-size:13px;
+  transition:transform .2s;display:inline-block;
+}
+details[open] summary::before{content:'▾';transform:rotate(0)}
+/* 答案内容：缩小字号，增加右边距 */
+details[open]{
+  padding:0 24px 18px 20px;
+}
+details[open] > p,
+details[open] > ul,
+details[open] > ol,
+details[open] > blockquote{
+  font-size:14px;line-height:1.7;
+  margin:6px 0;padding-right:12px;
+}
+details[open] > p{text-indent:0}
+
+/* ── Math (KaTeX) ──────────────────────────────────── */
+.math-p{margin:18px 0}
+.katex-display{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.katex{font-size:1.08em}
+
+/* ── Back to Top ───────────────────────────────────── */
+#btt{
+  position:fixed;right:24px;bottom:24px;width:42px;height:42px;
+  border-radius:50%;background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:18px;display:none;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  transition:all .2s;z-index:90;
+}
+#btt:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  max-width:var(--maxw);margin:0 auto;padding:32px 28px;
+  color:var(--text3);font-size:13px;text-align:center;
+  border-top:1px solid var(--border-lt);font-family:var(--font-heading);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:20px 16px;gap:0}
+  .sidebar{display:none}
+  .top-inner{padding:10px 16px}
+  .top-inner h1{font-size:13px}
+  .main h2{font-size:22px;margin-top:36px}
+  .main h3{font-size:17px}
+  body{font-size:15px}
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print{
+  @page{margin:2cm}
+  .top-bar,.sidebar,#btt,.progress-wrap,script{display:none!important}
+  .layout{display:block;max-width:100%;padding:0}
+  body{font-size:11pt;line-height:1.55;color:#000;background:#fff}
+  .main h2{page-break-before:auto;border-top:1px solid #ccc}
+  .main h3{border-left:2px solid #333}
+  .callout,details,.md-table,pre{break-inside:avoid}
+  pre.stata-code,pre.code-block{background:#f5f5f5;color:#000;border:1px solid #ccc}
+  code{background:#f0f0f0;color:#000}
+  a{color:#000;text-decoration:none;border:none}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="top-inner">
+    <h1>第5章 协整时间序列模型 — 三段式复习骨架</h1>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+    <button class="btn" id="tocBtn" title="显示目录">☰</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">章节导航</div>
+    <nav class="sidebar-nav"><a href="#sec0" data-sec="sec0"><span class="sec-num">§0</span>全章导论：当两个I(1)序列相遇——从伪回归到长期均衡</a>
+    <a href="#sec1" data-sec="sec1"><span class="sec-num">§1</span>伪回归——Granger & Newbold 的革命性发现</a>
+    <a href="#sec2" data-sec="sec2"><span class="sec-num">§2</span>协整的概念与性质</a>
+    <a href="#sec3" data-sec="sec3"><span class="sec-num">§3</span>EG 两步法（Engle-Granger 方法） ★★★</a>
+    <a href="#sec4" data-sec="sec4"><span class="sec-num">§4</span>误差修正模型（ECM） ★★★</a>
+    <a href="#sec5" data-sec="sec5"><span class="sec-num">§5</span>Johansen 检验（多变量协整）</a>
+    <a href="#sec6" data-sec="sec6"><span class="sec-num">§6</span>格兰杰因果检验</a>
+    <a href="#sec7" data-sec="sec7"><span class="sec-num">§7</span>非线性协整模型（简介）</a>
+    <a href="#sec8" data-sec="sec8"><span class="sec-num">§8</span>案例分析：多只股票的协整分析</a>
+    <a href="#sec9" data-sec="sec9"><span class="sec-num">§9</span>全章总结与综合习题</a></nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-label">工具</div>
+      <a href="#" onclick="window.print();return false">🖨️ 打印 / 导出 PDF</a>
+      <a href="#" onclick="expandAll();return false">📖 展开所有习题答案</a>
+    </div>
+  </aside>
+  <main class="main">
+
+<blockquote><strong>三段式结构</strong>：每节 = 脉络梳理 + 重点内容申明 + 习题。
+费曼讲法 · 三问自检 · 借助外部教材扩充习题。</blockquote>
+
+<hr>
+
+<p><div class="inline-toc"></p>
+<h2>目录</h2>
+
+<ul><li>[§0 全章导论：当两个I(1)序列相遇——从伪回归到长期均衡](#sec0)</li><li>[§1 伪回归——Granger & Newbold 的革命性发现](#sec1)</li><li>[§2 协整的概念与性质](#sec2)</li><li>[§3 EG 两步法（Engle-Granger 方法） ★★★](#sec3)</li><li>[§4 误差修正模型（ECM） ★★★](#sec4)</li><li>[§5 Johansen 检验（多变量协整）](#sec5)</li><li>[§6 格兰杰因果检验](#sec6)</li><li>[§7 非线性协整模型（简介）](#sec7)</li><li>[§8 案例分析：多只股票的协整分析](#sec8)</li><li>[§9 全章总结与综合习题](#sec9)</li></ul>
+<p></div></p>
+
+<hr>
+
+<a id="sec0"></a>
+<h2>§0 全章导论：当两个I(1)序列相遇——从伪回归到长期均衡</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>开场 Puzzle</strong>：你发现 M2 和 CPI 两个序列都在涨——对它们做 OLS 回归，$R^2=0.95$，t 值极高。但这能说明货币政策有效吗？Granger & Newbold (1974) 告诉你：两个独立的随机游走做回归，也会有"显著"的 t 值——这就是伪回归。</li><li><strong>区分两个概念</strong>：伪回归（两个 I(1) 序列无关系但 OLS 误判为显著）vs 协整（两个 I(1) 序列存在真实的长期均衡关系）</li><li>全章方法谱系：</li></ul>
+<pre class="code-block"><code>  伪回归问题（Granger-Newbold 模拟）
+    → 协整的概念（I(1)+I(1)=I(0)——降阶！）
+      → EG 两步法（OLS + 残差单位根检验）
+        → 误差修正模型 ECM（短期动态 + 长期均衡）
+          → Johansen 检验（多变量协整）
+            → 格兰杰因果检验（预测能力，非真因果）</code></pre>
+<ul><li><strong>一句话主线</strong>：协整意味着非平稳序列之间存在长期均衡关系——EG 两步法检验这种关系，ECM 同时刻画短期波动和长期修正。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>章节定位</strong>：本章是《高级金融计量分析》考试的核心重头戏。判断题第4题(伪回归/协整)和材料分析题的全部4问(单整阶数判断→EG两步法→格兰杰因果→ECM)均直接来自本章。</p>
+
+<p><strong>直觉起点</strong>：想象两个人各自蒙着眼睛在操场上随机行走。每个人每一步的方向都是随机的(随机游走)，两个人的行走路径完全独立。但如果你把两个人的位置数据拿来做回归，你会发现——惊人地——<strong>看起来</strong>两人似乎在朝同一个方向走！这就是Granger和Newbold在1974年发现的伪回归(spurious regression)现象。</p>
+
+<p>为什么会出现这种幻觉？因为随机游走过程的方差随时间发散至无穷($O(t)$)，这使得OLS估计量$\hat{\beta}$不再依概率收敛到某个常数，而是收敛到一个<strong>非退化的随机变量</strong>。通俗地讲：两个随机游走序列都"越长越大"，它们碰巧在样本期内呈现出的"同涨同跌"会被OLS误判为统计显著的关系，但实际上这种关系在样本外毫无意义。</p>
+
+<p><strong>但伪回归≠所有非平稳回归都伪</strong>——这是考试中的关键陷阱。如果两个I(1)序列之间存在<strong>协整关系</strong>(cointegration)，即它们的某种线性组合是平稳的I(0)，那么OLS不仅不是伪回归，反而能获得<strong>超一致</strong>(super-consistent)估计——$\hat{\beta}$以速率$T$(而非通常的$\sqrt{T}$)收敛到真值。这就是本章的方法谱系核心：</p>
+
+<pre class="code-block"><code>伪回归(Granger-Newbold, 1974)
+  → 协整概念: I(1) + I(1) → I(0) —— 降阶!
+    → EG两步法: OLS提取残差 + 残差ADF检验
+      → ECM(误差修正模型): 短期动态 + 长期均衡修正
+        → Johansen检验: 多变量协整 + 协整秩
+          → 格兰杰因果检验: 预测能力 ≠ 真因果</code></pre>
+
+<p><strong>与考题的精确映射</strong>：</p>
+
+<table class="md-table"><thead><tr><th>章节</th><th>考题映射</th><th>核心知识点</th></tr></thead><tbody><tr><td>§1 伪回归</td><td>判断题#4</td><td>非平稳OLS=伪回归?错!协整时是超一致估计</td></tr><tr><td>§2 协整概念</td><td>材料分析题(1)</td><td>I(1)序列线性组合→I(0)的降阶逻辑</td></tr><tr><td>§3 EG两步法</td><td>材料分析题(2)</td><td>OLS→残差→ADF检验,临界值与标准DF不同!</td></tr><tr><td>§4 ECM</td><td>材料分析题(4)</td><td>短期Δ项 + 长期误差修正项γ(必须为负)</td></tr><tr><td>§6 格兰杰因果</td><td>材料分析题(3)</td><td>F检验,p<0.05→拒绝"不格兰杰导致"</td></tr></tbody></table>
+
+<p><strong>全章一条主线</strong>：协整意味着非平稳序列之间存在长期均衡关系——EG两步法检验这种关系是否成立，ECM则将短期波动和长期修正统一在同一框架中。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec1"></a>
+<h2>§1 伪回归——Granger & Newbold 的革命性发现</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第4题：非平稳OLS必伪回归？错——协整存在时不是！）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：两个完全独立的随机游走做 OLS，为什么 t 检验会"显著"？</li><li><strong>Granger-Newbold 模拟实验</strong>：$y_t = y_{t-1} + v_t$，$x_t = x_{t-1} + w_t$，$v_t \perp w_t$</li><li>回归 $y_t = \hat{\alpha} + \hat{\beta} x_t + \hat{u}_t$</li><li>在 100 次模拟中，t 统计量远超过 1.96 的比例惊人</li><li><strong>伪回归的特征</strong>：$R^2$ 高、t 值"显著"、DW 统计量极低</li><li><strong>根本原因</strong>：I(1) 序列的方差发散导致 OLS 的渐近理论崩溃</li><li><strong>样卷考点</strong>：如果两个 I(1) 序列存在协整，则 OLS 不仅是有效的，还能得到超一致估计！</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>1.1 问题的提出：独立随机游走的"虚假缘分"</h3>
+
+<p>考虑两个完全独立的数据生成过程：</p>
+
+<div class="math-p">$$y_t = y_{t-1} + v_t, \quad x_t = x_{t-1} + w_t, \quad t=1,\ldots,T \tag{1.1}$$</div>
+
+<p>其中$v_t$和$w_t$是相互独立的N(0,1)白噪声。直观上，这两个序列之间不存在任何关系——$x_t$的任何变化都不应该能解释$y_t$的变化。真实的$\beta$应该是0。</p>
+
+<p>然而，当我们用OLS估计回归方程：</p>
+
+<div class="math-p">$$y_t = \hat{\alpha} + \hat{\beta}x_t + \hat{u}_t \tag{1.2}$$</div>
+
+<p>Granger和Newbold(1974)的模拟实验给出了令人震惊的结果：在100次模拟中(T=50)，有<strong>77次</strong>的t统计量S > 1.96，即在5%显著性水平下"显著地"拒绝$\beta=0$的原假设。这意味着我们有77%的概率在两个完全无关的序列之间"发现"显著关系！</p>
+
+<h3>1.2 伪回归的四大特征</h3>
+
+<p>Granger和Newbold总结了伪回归的四个典型症状(考试常考)：</p>
+
+<p><strong>(i) t值异常大且统计显著</strong>：看上去模型效果好得"过份"。</p>
+
+<p>**(ii) $\hat{\beta}$收敛到随机变量而非0**：这与经典OLS的相合性截然不同——$\hat{\beta}$不是依概率收敛到真值0，而是依<strong>分布</strong>收敛到一个非退化的随机变量，其取值完全取决于样本路径。</p>
+
+<p>**(iii) $R^2$异常高**：模拟中$R^2$分布严重右偏，很多接近1。两个无关序列的回归出现了"高拟合度"的假象。</p>
+
+<p><strong>(iv) DW统计量极低</strong>：残差序列具有强自相关，接近单位根过程——DW统计量趋近于0。这实际上是伪回归最可靠的"预警信号"：如果$R^2 > DW$，必须警惕伪回归的可能性(一种经验法则)。</p>
+
+<h3>1.3 伪回归的数学机制：为什么OLS会"崩溃"？</h3>
+
+<p>要理解伪回归，必须理解I(1)过程的关键性质：<strong>方差随时间线性发散</strong>。</p>
+
+<p>对于不带漂移的随机游走$y_t = \sum_{i=1}^{t} u_i$，有$Var(y_t) = t\sigma_u^2$。这意味着随着样本量T增大，序列的"规模"(量级)也在增长。这使得OLS估计中各个样本矩的发散速率不再遵循经典渐近理论。</p>
+
+<p>利用泛函中心极限定理(FCLT)和连续映射定理(CMT)，我们可以推导$\hat{\beta}$的渐近行为：</p>
+
+<div class="math-p">$$\hat{\beta} = \frac{T^{-2}\sum(x_t - \bar{x})(y_t - \bar{y})}{T^{-2}\sum(x_t - \bar{x})^2} \tag{1.3}$$</div>
+
+<p>注意分子和分母都除以$T^{-2}$而非通常的$T^{-1}$——这是因为I(1)序列的平方和以速率$T^2$发散($\sum x_t^2 = O_p(T^2)$，而非平稳情形的$O_p(T)$)。</p>
+
+<p>最终：</p>
+
+<div class="math-p">$$\hat{\beta} \xrightarrow{d} \left(\frac{\sigma_u}{\sigma_v}\right) \frac{\int_0^1 W_x(r)W_y(r)dr - \int_0^1 W_x(r)dr \int_0^1 W_y(r)dr}{\int_0^1 W_x(r)^2 dr - (\int_0^1 W_x(r)dr)^2} \tag{1.4}$$</div>
+
+<p>其中$W_x(r)$和$W_y(r)$是独立的维纳过程。关键结论：$\hat{\beta}$<strong>依分布收敛到一个非退化的随机变量</strong>——它不会随着样本量增大而趋近于0。更糟糕的是，t统计量以$\sqrt{T}$的速率发散，因此样本越大，伪回归越容易被"判为显著"！</p>
+
+<h3>1.4 $R^2$为什么接近1？</h3>
+
+<p>伪回归中高$R^2$的原因同样可以从发散阶数来理解。残差平方和RSS与被解释变量的总平方和TSS都以$T^2$的速率发散：</p>
+
+<div class="math-p">$$\sum \hat{u}_t^2 = O_p(T^2), \quad \sum (y_t - \bar{y})^2 = O_p(T^2) \tag{1.5}$$</div>
+
+<p>因此：</p>
+
+<div class="math-p">$$R^2 = 1 - \frac{\sum \hat{u}_t^2}{\sum (y_t - \bar{y})^2} = 1 - \frac{O_p(T^2)}{O_p(T^2)} \not\to 0 \tag{1.6}$$</div>
+
+<p>分子分母同阶，比值不收敛于0——$R^2$收敛到一个随机变量，通常取值相当大。</p>
+
+<p>更有趣的是<strong>带漂移的随机游走情形</strong>。若$y_t = \mu_y + y_{t-1} + v_t$，则$y_t$包含确定性时间趋势$\mu_y t$，TSS的发散速率跃升至$O(T^3)$(因为$\sum t^2 = O(T^3)$)：</p>
+
+<div class="math-p">$$y_t = y_0 + \mu_y t + \sum_{i=1}^{t} v_i \tag{1.7}$$</div>
+
+<p>此时：</p>
+
+<div class="math-p">$$R^2 = 1 - \frac{O_p(T^2)}{O_p(T^3)} \to 1 \tag{1.8}$$</div>
+
+<p>**$R^2$直接收敛到1！** 这意味着带漂移的独立随机游走做回归，拟合优度会"机械地"趋近于完美。</p>
+
+<h3>1.5 Stata模拟：亲手验证伪回归</h3>
+
+<pre class="stata-code"><code>* ============================================
+* 伪回归的Monte Carlo模拟 (Granger-Newbold)
+* ============================================
+clear all
+set seed 20240625
+set obs 100
+
+* 生成两个独立的随机游走
+gen t = _n
+gen y = 100 in 1
+gen x = 100 in 1
+replace y = y[_n-1] + rnormal() if _n &gt; 1
+replace x = x[_n-1] + rnormal() if _n &gt; 1
+
+* 对水平值做OLS回归
+reg y x
+* 观察: R²通常很高，t值很显著，DW很低
+
+* 计算DW统计量
+predict uhat, res
+gen uhat_lag = uhat[_n-1]
+reg uhat uhat_lag, noconstant
+* DW ≈ 2(1-ρ̂) — 通常极低(&lt;0.5)
+
+* 一阶差分后回归(正确的做法)
+gen Dy = y - y[_n-1]
+gen Dx = x - x[_n-1]
+reg Dy Dx
+* 差分后回归预期不显著(因为是独立序列)</code></pre>
+
+<h3>1.6 考试陷阱：伪回归≠非平稳OLS一定伪</h3>
+
+<p><strong>样卷判断题第4题的精确回答</strong>："非平稳序列的OLS必然产生伪回归"——这句话是<strong>错误</strong>的。</p>
+
+<p>核心反例：当两个I(1)序列之间存在<strong>协整关系</strong>时，OLS估计不仅是有效的，而且是<strong>超一致的</strong>(super-consistent)——$\hat{\beta}$以速率$T$收敛到真值(比平稳情形的$\sqrt{T}$更快)。Phillips(1986)从理论上证明，伪回归发生的条件是：两个单位根过程<strong>不存在协整关系</strong>。</p>
+
+<p><strong>记忆口诀</strong>：独立随机游走是伪回归，协整的随机游走是超一致。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec2"></a>
+<h2>§2 协整的概念与性质</h2>
+
+<p><strong>重要性</strong>：★★★ 核心</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：两个 I(1) 序列在什么条件下可以做回归而不产生伪回归？</li><li><strong>协整的定义</strong>：如果 (a) $y_t, x_t$ 均为 I(1)；(b) 存在 $\beta$ 使得 $y_t - \beta x_t \sim I(0)$——则 $y_t$ 与 $x_t$ 协整</li><li><strong>直觉</strong>：两个序列有各自的随机趋势，但它们"一起漂移"——偏离均衡后会回归</li><li><strong>经济含义</strong>：短期可能偏离，但长期存在均衡关系（如消费与收入、M2与CPI）</li><li><strong>协整向量</strong>：$\beta$ 为协整系数，$y_t - \beta x_t$ 为均衡误差</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>2.1 协整的直觉：一起漂移的"舞伴"</h3>
+
+<p>考虑两个随机游走序列$y_{1t}$和$y_{2t}$，它们各自都是I(1)的——每个序列随着时间积累随机冲击，呈现出不断漂移的趋势。但如果这两个序列之间存在某种"引力"(长期均衡关系)，使得它们的某种线性组合是<strong>平稳的</strong>——即偏离均衡后会自动回归——我们就说这两个序列是协整的。</p>
+
+<p>一个形象的类比：两个人手拉手走路。每个人各自都可能迈出随机的步子，但因为手拉手，两人之间的距离被限制在"臂长"范围内——这个距离就是一个平稳过程I(0)，尽管每个人自己的位置是非平稳的I(1)。</p>
+
+<h3>2.2 协整的严格定义</h3>
+
+<p><strong>定义(Engle & Granger, 1987)</strong>：一个$n \times 1$维向量时间序列$\boldsymbol{y_t}$是协整的，当且仅当：</p>
+
+<p>(a) $\boldsymbol{y_t}$的每一个分量都是I(1)过程；</p>
+
+<p>(b) 存在一个非零向量$\boldsymbol{a} \in \mathbb{R}^n$，使得线性组合$z_t = \boldsymbol{a}'\boldsymbol{y_t} \sim I(0)$。</p>
+
+<p>此时$\boldsymbol{a}$称为<strong>协整向量</strong>(cointegrating vector)，$z_t$称为<strong>均衡误差</strong>(equilibrium error)。</p>
+
+<p><strong>最简例子</strong>：考虑</p>
+
+<div class="math-p">$$y_{1t} = \gamma y_{2t} + u_{1t}, \quad y_{2t} = y_{2,t-1} + u_{2t} \tag{2.1}$$</div>
+
+<p>其中$u_{1t}$和$u_{2t}$为两个不相关的白噪声。验证：</p>
+<ul><li>$y_{2t}$显然是I(1)</li><li>$y_{1t}$也是I(1)(因为它是一个I(1)加上一个I(0))</li><li>线性组合$y_{1t} - \gamma y_{2t} = u_{1t} \sim I(0)$</li></ul>
+
+<p>因此，$\boldsymbol{y_t} = (y_{1t}, y_{2t})'$是协整的，协整向量为$\boldsymbol{a} = (1, -\gamma)'$。</p>
+
+<h3>2.3 协整向量的关键性质</h3>
+
+<p><strong>(1) 不唯一性(标准化)</strong>：如果$\boldsymbol{a}$是协整向量，则对任意常数$c \neq 0$，$c\boldsymbol{a}$也是协整向量。为解决此问题，通常将某个系数标准化为1，写成$\boldsymbol{a} = (1, -\boldsymbol{a}^*)'$，则协整关系变为：</p>
+
+<div class="math-p">$$y_{1t} = \boldsymbol{a}^{*'} \boldsymbol{y_t^*} + z_t \tag{2.2}$$</div>
+
+<p>这正是经典的回归形式——$y_{1t}$与其余变量$\boldsymbol{y_t^*}$之间的长期均衡关系。</p>
+
+<p><strong>(2) 多重协整关系</strong>：在$n$个变量的系统中，最多可以存在$n-1$个线性独立的协整向量。若存在$h$个独立协整向量($0 < h < n$)，它们构成协整空间的基，记作矩阵$\boldsymbol{A}_{n \times h}$，使得$\boldsymbol{A}'\boldsymbol{y_t}$是一个$h \times 1$的平稳向量。</p>
+
+<p><strong>(3) 协整与共同随机趋势</strong>：协整的变量共享共同的随机趋势。Stock & Watson的"共同趋势表示"指出：如果$n$个I(1)变量存在$h$个协整关系，则它们由$n-h$个共同的随机趋势驱动——协整约束减少了系统中独立随机趋势的数量。</p>
+
+<h3>2.4 超一致性：为什么协整时OLS如此"强"？</h3>
+
+<p>这是考试中的核心理论问题。当$y_t$与$x_t$协整时，OLS估计量$\hat{\beta}$具有<strong>超一致性</strong>(super-consistency)——以速率$T$(而非通常的$\sqrt{T}$)收敛到真值。</p>
+
+<p><strong>直觉</strong>：在协整回归$y_t = \beta x_t + u_t$中，信号部分$\beta x_t$是I(1)($O_p(\sqrt{T})$量级)，噪声部分$u_t$是I(0)($O_p(1)$量级)。随着样本增大，信号的增长远快于噪声——信号以$\sqrt{T}$的速度发散，而噪声保持有界——因此信号-噪声比以$\sqrt{T}$的速度提升。这使得$\hat{\beta}$以$T$的速率收敛，比平稳回归的快$\sqrt{T}$倍。</p>
+
+<p>更技术性地，协整回归的信息矩阵以$T^2$速率增长(因为$\sum x_t^2 = O_p(T^2)$)，而"得分"向量以$T$速率增长(因为$\sum x_t u_t = O_p(T)$)——两者相除得到$T^{-1}$的收敛速率，即$T(\hat{\beta} - \beta) = O_p(1)$。</p>
+
+<h3>2.5 协整 vs 相关——本质区别</h3>
+
+<table class="md-table"><thead><tr><th>维度</th><th>相关系数</th><th>协整</th></tr></thead><tbody><tr><td>对象</td><td>平稳变量间</td><td>非平稳I(1)变量间</td></tr><tr><td>描述</td><td>同期的线性关联强度</td><td>长期的共同随机趋势</td></tr><tr><td>时间维度</td><td>静态(无视时间结构)</td><td>动态(依赖时间序列性质)</td></tr><tr><td>样本性质</td><td>相关系数$\xrightarrow{p}$常数</td><td>OLS估计$\xrightarrow{p}$真值(速率T)</td></tr><tr><td>经济学含义</td><td>"相关不蕴含因果"</td><td>"存在长期均衡关系"</td></tr></tbody></table>
+
+<p>两个高度相关的平稳序列不一定是协整的(它们可能本来就是I(0))；两个协整的I(1)序列在水平值上的相关系数通常也很高——但相关性不能替代协整检验。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec3"></a>
+<h2>§3 EG 两步法（Engle-Granger 方法） ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷材料分析题第（2）问直接考点）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：如何检验两个 I(1) 序列是否存在协整关系？</li><li><strong>第一步</strong>：OLS 估计长期均衡关系 $y_t = \alpha + \beta x_t + u_t$，提取残差 $\hat{u}_t$</li><li><strong>第二步</strong>：对 $\hat{u}_t$ 做 ADF 检验（无截距无趋势形式）</li><li>注意：残差的 ADF 临界值更严格（不能用标准 DF 临界值！使用 Engle-Granger 临界值）</li><li><strong>检验逻辑</strong>：$H_0$：残差有单位根（无协整）；若拒绝 → 残差平稳 → 存在协整</li><li><strong>样卷考点</strong>：残差 ADF 统计量 < EG 临界值 → 拒绝 → 存在协整关系</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>3.1 问题与基本思路</h3>
+
+<p>协整向量的一个分量归一化为1后，协整关系变成回归方程的形式：$y_{1t} = \alpha + \gamma_2 y_{2t} + \cdots + \gamma_n y_{nt} + u_t$。如果协整存在，则$\hat{u}_t$应该是平稳的I(0)；如果不存在协整(伪回归)，则$\hat{u}_t$仍然是非平稳的I(1)——因为它是两个独立I(1)序列的线性组合。</p>
+
+<p>EG两步法的核心思想于是非常自然：先用OLS估计协整回归获取残差，再检验残差是否有单位根。</p>
+
+<h3>3.2 第一步：OLS估计长期均衡关系</h3>
+
+<div class="math-p">$$y_{1t} = \alpha + \gamma_2 y_{2t} + \gamma_3 y_{3t} + \cdots + \gamma_n y_{nt} + u_t \tag{3.1}$$</div>
+
+<p>提取残差：</p>
+
+<div class="math-p">$$\hat{u}_t = y_{1t} - \hat{\alpha} - \hat{\gamma}_2 y_{2t} - \cdots - \hat{\gamma}_n y_{nt} \tag{3.2}$$</div>
+
+<p><strong>关键理解</strong>：如果协整存在，OLS已经给出了协整向量的超一致估计。即使在小样本下可能存在偏差，$\hat{\gamma}$的"T-收敛"性质保证了大样本下的精度。</p>
+
+<h3>3.3 第二步：残差的单位根检验</h3>
+
+<p>对$\hat{u}_t$进行不含截距和趋势的ADF检验(因为OLS残差均值为0)：</p>
+
+<div class="math-p">$$\Delta \hat{u}_t = \rho \hat{u}_{t-1} + \sum_{i=1}^{p} \phi_i \Delta \hat{u}_{t-i} + \varepsilon_t \tag{3.3}$$</div>
+
+<p>检验假设：$H_0: \rho = 0$(残差有单位根，无协整) vs $H_1: \rho < 0$(残差平稳，存在协整)。</p>
+
+<h3>3.4 为什么EG临界值与标准DF不同？(考试核心)</h3>
+
+<p>这是EG两步法中<strong>最重要也最容易被忽略的考点</strong>。</p>
+
+<p>标准DF检验是对<strong>观测到的原始数据</strong>做单位根检验。而EG第二步的检验对象是<strong>OLS残差</strong>——它是通过最小化残差平方和生成的。即使真实数据不存在协整(伪回归)，OLS也会"尽其所能"地让残差序列看起来尽量平稳！这意味着残差的ADF统计量分布会<strong>左移</strong>(更偏向负值)——使用标准DF临界值会过度拒绝"无协整"的原假设。</p>
+
+<p>Engle和Granger(1987)以及Engle和Yoo(1987)通过模拟给出了专门的EG临界值表。该临界值依赖于两个因素：</p>
+<ul><li><strong>回归中变量的数量</strong>(不包含截距项)：变量越多，临界值越偏负(越严格)</li><li><strong>DGP的设定形式</strong>：情形1(无截距)、情形2(有截距)、情形3(有截距+某些变量有趋势)</li></ul>
+
+<p><strong>EG临界值示例</strong>(情形2，T=500，5%水平)：1个解释变量时约为-3.37，2个解释变量时约为-3.80，3个解释变量时约为-4.10——均比标准DF的-2.86严格得多！</p>
+
+<h3>3.5 完整的EG两步法Stata实现</h3>
+
+<pre class="stata-code"><code>* ============================================
+* EG两步法协整检验 — 完整Stata实操
+* 以M2(M_t)和CPI(P_t)为例(材料分析题数据)
+* ============================================
+
+* 第一步：OLS估计长期均衡关系
+reg M_t P_t
+* 存储估计结果
+estimates store eq_longrun
+
+* 提取残差序列
+predict uhat, residuals
+label variable uhat "EG残差序列"
+
+* 检查残差的基本特征
+summarize uhat
+* 预期：均值为0 (OLS性质)
+
+* 第二步：残差的ADF检验(无截距无趋势 + EG临界值!)
+* 注意：使用noconstant选项，且临界值要用EG临界值而非标准DF临界值
+dfuller uhat, noconstant lags(4)
+* H₀: 残差有单位根(无协整)
+* 若ADF统计量 &lt; EG临界值 → 拒绝H₀ → 存在协整
+
+* 辅助：选择ADF的滞后阶数(使用BIC)
+dfuller uhat, noconstant lags(1)
+dfuller uhat, noconstant lags(2)
+dfuller uhat, noconstant lags(4)
+dfuller uhat, noconstant lags(6)
+* 选择使BIC最小的滞后阶数
+
+* 稳健性检验：同时用Phillips-Perron检验
+pperron uhat, noconstant
+* PP检验的临界值也需要用EG临界值</code></pre>
+
+<h3>3.6 EG两步法的局限</h3>
+
+<p><strong>(1) 只能检验一个协整关系</strong>：当变量数n > 2时，EG只能确认"至少存在一个"协整关系，但无法确定具体有几个。如果真实存在2个协整关系，EG的残差检验可能失去power。</p>
+
+<p><strong>(2) 小样本偏误</strong>：虽然协整向量的OLS估计是超一致的，但在有限样本中存在$O_p(T^{-1})$的偏误(Banerjee et al., 1986)。小样本下$\hat{\gamma}$可能偏离真值较大。</p>
+
+<p><strong>(3) 标准化问题</strong>：EG方法需要将某个变量的系数归一化为1，但该变量可能根本不出现在真实的协整关系中(其系数为0)——强制归一化会导致模型设定错误。Johansen方法不依赖任意标准化，直接估计协整空间。</p>
+
+<p><strong>(4) 无法进行协整向量的统计推断</strong>：OLS估计量虽然超一致，但其渐近分布是非标准的(受内生性和序列相关影响)，因此无法用标准t检验或F检验对协整向量做推断。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec4"></a>
+<h2>§4 误差修正模型（ECM） ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷材料分析题第（4）问直接考点）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：协整只描述了长期均衡关系。如何在同一个模型中同时刻画短期波动和长期均衡修正？</li><li><strong>Granger 表示定理</strong>：如果两个 I(1) 序列存在协整，则一定存在对应的 ECM 表示</li><li><strong>ECM 设定</strong>：$\Delta y_t = \alpha + \beta \Delta x_t + \gamma (y_{t-1} - \theta x_{t-1}) + \varepsilon_t$</li><li>$\beta \Delta x_t$：短期影响</li><li>$\gamma (y_{t-1} - \theta x_{t-1})$：误差修正项——上期偏离均衡的程度</li><li>$\gamma < 0$ 且显著：系统会向均衡回归（$\gamma$ 为调整速度）</li><li><strong>经济含义</strong>：ECM 揭示了变量之间的"引力"机制——偏离均衡后会以速度 $|\gamma|$ 回归</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>4.1 协整告诉了我们什么——以及没告诉我们什么</h3>
+
+<p>协整检验告诉我们：$y_t$和$x_t$之间存在长期均衡关系——它们在"大方向"上保持一致。但协整检验本身没有回答以下问题：</p>
+<ul><li>短期冲击($\Delta x_t$的变化)如何影响$y_t$？</li><li>当$y_t$偏离均衡水平时，系统需要多长时间才能修正回来？</li><li>修正的速度是多少？调整是线性的吗？</li></ul>
+
+<p>ECM正是为了解决这些问题而设计的——它把<strong>短期波动</strong>($\Delta$项)和<strong>长期均衡修正</strong>(误差修正项)统一在同一个方程中。</p>
+
+<h3>4.2 Granger表示定理：协整必然蕴含ECM</h3>
+
+<p><strong>Granger表示定理</strong>(Granger Representation Theorem, 1987)是本章最重要的理论结果之一。定理指出：</p>
+
+<blockquote>如果两个(或多个)I(1)序列之间存在协整关系，则一定存在对应的误差修正表示(ECM)；反之，如果ECM成立，则变量之间一定存在协整。</blockquote>
+
+<p>这意味着<strong>协整和ECM是同一枚硬币的两面</strong>——协整是静态的长期均衡视角，ECM是动态的调整过程视角。</p>
+
+<h3>4.3 ECM的基本形式</h3>
+
+<p>最简单的双变量ECM形式为：</p>
+
+<div class="math-p">$$\Delta y_t = \alpha + \beta \Delta x_t + \gamma (y_{t-1} - \theta x_{t-1}) + \varepsilon_t \tag{4.1}$$</div>
+
+<p>各部分的经济含义：</p>
+
+<table class="md-table"><thead><tr><th>项</th><th>符号</th><th>含义</th></tr></thead><tbody><tr><td>$\Delta y_t$</td><td>被解释变量</td><td>$y_t$的当期变化(短期波动)</td></tr><tr><td>$\beta \Delta x_t$</td><td>短期乘数</td><td>$x_t$的当期变化对$y_t$的即时影响</td></tr><tr><td>$(y_{t-1} - \theta x_{t-1})$</td><td>误差修正项</td><td>上期偏离长期均衡的程度(均衡误差)</td></tr><tr><td>$\gamma$</td><td>调整系数</td><td>当期对偏离的修正速度——<strong>必须为负</strong>!</td></tr><tr><td>$\theta$</td><td>长期乘数</td><td>协整系数——长期均衡中$x$对$y$的影响</td></tr></tbody></table>
+
+<p>**为什么$\gamma$必须为负？** 假设上期$y_{t-1}$高于均衡水平，即$y_{t-1} > \theta x_{t-1}$，误差修正项为正。为了回到均衡，$\Delta y_t$应该为负($y_t$应该下降)。这就要求$\gamma < 0$。同理，若$y_{t-1}$低于均衡水平，$\gamma < 0$保证了向上修正。</p>
+
+<p>**$\gamma$的大小**反映了调整速度：$|\gamma|$接近0意味着回到均衡的速度非常慢；$|\gamma|$接近1意味着大部分偏离在一个周期内就能被修正。</p>
+
+<h3>4.4 ECM的完整推导：从ARDL(1,1)到ECM(必考推导)</h3>
+
+<p>这是一个<strong>考试中可能出现的推导链</strong>，展示了ECM不是凭空设定的，而是从最一般的一阶自回归分布滞后模型(ARDL)中"改写成"误差修正形式。</p>
+
+<p>从ARDL(1,1)出发：</p>
+
+<div class="math-p">$$y_t = \alpha_0 + \alpha_1 y_{t-1} + \beta_0 x_t + \beta_1 x_{t-1} + \varepsilon_t \tag{4.2}$$</div>
+
+<p><strong>第1步</strong>：两端同时减去$y_{t-1}$：</p>
+
+<div class="math-p">$$y_t - y_{t-1} = \alpha_0 + (\alpha_1 - 1)y_{t-1} + \beta_0 x_t + \beta_1 x_{t-1} + \varepsilon_t \tag{4.3}$$</div>
+
+<p>即：</p>
+
+<div class="math-p">$$\Delta y_t = \alpha_0 + (\alpha_1 - 1)y_{t-1} + \beta_0 x_t + \beta_1 x_{t-1} + \varepsilon_t \tag{4.4}$$</div>
+
+<p><strong>第2步</strong>：对$x_t$进行加减操作($+\beta_0 x_{t-1} - \beta_0 x_{t-1}$)：</p>
+
+<div class="math-p">$$\Delta y_t = \alpha_0 + (\alpha_1 - 1)y_{t-1} + \beta_0 \Delta x_t + (\beta_0 + \beta_1)x_{t-1} + \varepsilon_t \tag{4.5}$$</div>
+
+<p><strong>第3步</strong>：提取公因子$(\alpha_1 - 1)$，构造误差修正项：</p>
+
+<div class="math-p">$$\Delta y_t = \beta_0 \Delta x_t + (\alpha_1 - 1)\left[y_{t-1} - \frac{\beta_0 + \beta_1}{1 - \alpha_1}x_{t-1}\right] + \alpha_0 + \varepsilon_t \tag{4.6}$$</div>
+
+<p>令$\gamma = \alpha_1 - 1$，$\theta = (\beta_0 + \beta_1)/(1 - \alpha_1)$，得到标准的ECM形式：</p>
+
+<div class="math-p">$$\Delta y_t = \beta_0 \Delta x_t + \gamma(y_{t-1} - \theta x_{t-1}) + \alpha_0 + \varepsilon_t \tag{4.7}$$</div>
+
+<p><strong>关键对应关系</strong>：</p>
+
+<table class="md-table"><thead><tr><th>ARDL参数</th><th>ECM参数</th><th>经济解释</th></tr></thead><tbody><tr><td>$\alpha_1$</td><td>$\gamma = \alpha_1-1$</td><td>$\gamma \in (-2,0)$保证修正; $</td><td>\alpha_1</td><td>< 1$保证平稳</td></tr><tr><td>$\beta_0, \beta_1, \alpha_1$</td><td>$\theta = \frac{\beta_0+\beta_1}{1-\alpha_1}$</td><td>长期乘数——均衡时$x$每变动1单位，$y$变动$\theta$单位</td></tr><tr><td>$\beta_0$</td><td>$\beta_0$</td><td>短期乘数——期冲击效应</td></tr></tbody></table>
+
+<p><strong>推导揭示的核心洞见</strong>：ECM不是某种特殊的模型，它是<strong>ARDL在协整约束下的等价形式</strong>。ARDL中的$(\alpha_1-1)$自然地成为误差修正系数，而$(\beta_0+\beta_1)/(1-\alpha_1)$正是长期均衡乘数。这个推导也解释了为什么$\gamma = \alpha_1-1$必须为负——因为$|\alpha_1| < 1$是ARDL平稳的必要条件。</p>
+
+<h3>4.5 Stata实操：ECM估计</h3>
+
+<pre class="stata-code"><code>* ============================================
+* ECM模型估计 — 两种等价方法
+* ============================================
+
+* 方法一：EG两步法 + 手动构造ECM
+* 第一步：获取协整残差(EG第一步)
+reg M_t P_t
+predict uhat_ecm, residuals
+
+* 生成差分变量和滞后残差
+gen DM_t = M_t - M_t[_n-1]
+gen DP_t = P_t - P_t[_n-1]
+gen L_uhat = uhat_ecm[_n-1]
+
+* 第二步：估计ECM
+reg DM_t DP_t L_uhat
+* 关键检查项：
+* (1) L_uhat的系数γ &lt; 0（负号！）
+* (2) γ统计显著（p &lt; 0.05）
+* (3) |γ|的大小反映调整速度（如γ=-0.15表示每期修正15%的偏离）
+
+* 方法二：Stata的vec命令(等价于Johansen框架下的VECM)
+* 先确定协整秩
+vecrank M_t P_t, lags(4) trend(constant)
+* 然后估计VECM
+vec M_t P_t, rank(1) lags(4) trend(constant)
+* 输出中_ce1即误差修正项系数矩阵(调整速度)
+
+* 诊断：检查ECM残差的白噪声性质
+predict res_ecm, residuals
+corrgram res_ecm, lags(12)
+wntestq res_ecm, lags(12)</code></pre>
+
+<h3>4.6 ECM vs 纯差分模型：漏掉了什么？</h3>
+
+<p>如果只对差分序列建模：</p>
+
+<div class="math-p">$$\Delta y_t = \alpha + \beta \Delta x_t + u_t \tag{4.8}$$</div>
+
+<p>这个模型完全<strong>忽略了长期均衡信息</strong>——$y_{t-1}$和$x_{t-1}$的水平关系被丢弃了。根据Granger表示定理，协整存在时这种纯差分模型是<strong>错误设定</strong>(misspecified)的，因为它遗漏了误差修正项，OLS估计量会因此产生偏误。</p>
+
+<p><strong>ECM的独特价值</strong>：从信息利用的角度，ECM比纯差分模型多使用了一个数据特征——上期的均衡偏离程度。正是这一个额外的"信号"，使得ECM在协整存在时具有更高的估计效率和更好的预测能力。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec5"></a>
+<h2>§5 Johansen 检验（多变量协整）</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：EG 两步法只能处理一个协整关系。如果有 n 个 I(1) 变量，最多可能有 n-1 个协整关系——如何确定有几个？</li><li><strong>Johansen 方法</strong>：基于 VAR 系统的极大似然估计，同时检验协整关系的个数</li><li><strong>两种检验统计量</strong>：</li><li>迹检验（Trace Test）：$H_0$: 协整秩 $\le r$ vs $H_1$: 协整秩 $> r$</li><li>最大特征值检验（Max-Eigenvalue Test）：$H_0$: 协整秩 $= r$ vs $H_1$: 协整秩 $= r+1$</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>5.1 从EG到Johansen：为什么要"升级"？</h3>
+
+<p>EG两步法的最大局限是：它只能处理<strong>一个</strong>协整关系。但在$n$个变量的系统中，理论上最多可以存在$n-1$个线性独立的协整关系。当$n > 2$时(如M2、CPI、GDP三者)，我们需要一种能够<strong>同时确定协整关系数量(协整秩)</strong>的方法。</p>
+
+<p>Johansen(1988, 1991)基于VAR系统的完全信息极大似然估计(FIML)，直接估计由协整向量张成的线性空间，而不依赖于任意单个变量的标准化。</p>
+
+<h3>5.2 从VAR到VECM的变换</h3>
+
+<p>考虑一个$n$维VAR(p)系统：</p>
+
+<div class="math-p">$$\boldsymbol{y_t} = \boldsymbol{\alpha} + \boldsymbol{\Phi}_1 \boldsymbol{y_{t-1}} + \cdots + \boldsymbol{\Phi}_p \boldsymbol{y_{t-p}} + \boldsymbol{\epsilon_t} \tag{5.1}$$</div>
+
+<p>通过不断替换($\boldsymbol{y_{t-j}} = \boldsymbol{y_{t-j+1}} - \Delta \boldsymbol{y_{t-j+1}}$)，可以改写为<strong>向量误差修正模型(VECM)</strong>：</p>
+
+<div class="math-p">$$\Delta \boldsymbol{y_t} = \boldsymbol{\zeta}_1 \Delta \boldsymbol{y_{t-1}} + \cdots + \boldsymbol{\zeta}_{p-1} \Delta \boldsymbol{y_{t-p+1}} + \boldsymbol{\zeta}_0 \boldsymbol{y_{t-1}} + \boldsymbol{\alpha} + \boldsymbol{\epsilon_t} \tag{5.2}$$</div>
+
+<p>其中$\boldsymbol{\zeta}_0 = -(\boldsymbol{I}_n - \boldsymbol{\Phi}_1 - \cdots - \boldsymbol{\Phi}_p) = -\boldsymbol{\Phi}(1)$。</p>
+
+<p><strong>核心逻辑</strong>：等式左边的$\Delta \boldsymbol{y_t}$和右边的所有$\Delta \boldsymbol{y_{t-j}}$都是平稳的I(0)。因此**唯一可能包含非平稳信息的项$\boldsymbol{\zeta}_0 \boldsymbol{y_{t-1}}$必须整体是平稳的**。这意味着$\boldsymbol{\zeta}_0$的秩等于协整关系的个数$h$。由于$\boldsymbol{y_{t-1}}$是I(1)，$\boldsymbol{\zeta}_0$不能是满秩的($h < n$)，它必须可以分解为：</p>
+
+<div class="math-p">$$\boldsymbol{\zeta}_0 = \boldsymbol{B} \boldsymbol{A}' \tag{5.3}$$</div>
+
+<p>其中$\boldsymbol{A}_{n \times h}$是$h$个协整向量构成的矩阵，$\boldsymbol{B}_{n \times h}$是调整速度矩阵。代回得：</p>
+
+<div class="math-p">$$\Delta \boldsymbol{y_t} = \sum_{j=1}^{p-1} \boldsymbol{\zeta}_j \Delta \boldsymbol{y_{t-j}} + \boldsymbol{B}(\boldsymbol{A}'\boldsymbol{y_{t-1}}) + \boldsymbol{\alpha} + \boldsymbol{\epsilon_t} \tag{5.4}$$</div>
+
+<p>$\boldsymbol{A}'\boldsymbol{y_{t-1}}$即误差修正项，$\boldsymbol{B}$反映各变量如何对偏离均衡做出反应。</p>
+
+<h3>5.3 两种检验统计量</h3>
+
+<p>Johansen提出了两种基于典型相关系数的似然比检验：</p>
+
+<p><strong>(1) 迹检验 (Trace Test)</strong></p>
+
+<p>原假设$H_0$：协整秩$\leq r$；备择$H_1$：协整秩$= n$(满秩，即所有变量都是平稳的)</p>
+
+<div class="math-p">$$\lambda_{\text{trace}}(r) = -T \sum_{i=r+1}^{n} \ln(1 - \hat{\lambda}_i) \tag{5.5}$$</div>
+
+<p>其中$\hat{\lambda}_i$是残差的样本典型相关系数的平方(按降序排列)。</p>
+
+<p><strong>检验策略</strong>：从$r=0$开始依次向上检验。如果$\lambda_{\text{trace}}(0)$不显著，不能拒绝$r=0$→无协整。如果拒绝$r=0$但不能拒绝$r=1$→存在1个协整关系。以此类推。</p>
+
+<p><strong>(2) 最大特征值检验 (Max-Eigenvalue Test)</strong></p>
+
+<p>原假设$H_0$：协整秩$= r$；备择$H_1$：协整秩$= r+1$</p>
+
+<div class="math-p">$$\lambda_{\text{max}}(r) = -T \ln(1 - \hat{\lambda}_{r+1}) \tag{5.6}$$</div>
+
+<p><strong>实践中</strong>：两种检验通常给出相同结论。若有分歧，迹检验一般被认为更稳健(因为它考虑的是所有$n-r$个最小特征值的联合信息而非单个)。</p>
+
+<h3>5.4 五种设定形式</h3>
+
+<p>Johansen检验需要指定VECM中确定性成分的形式(与ADF类似)：</p>
+
+<table class="md-table"><thead><tr><th>形式</th><th>协整方程</th><th>VECM漂移</th><th>适用场景</th></tr></thead><tbody><tr><td>1</td><td>无截距</td><td>无</td><td>所有变量均值为0(罕见)</td></tr><tr><td>2</td><td>有约束截距</td><td>无</td><td>数据无线性趋势(常用)</td></tr><tr><td>3</td><td>无约束截距</td><td>有</td><td>数据有线性趋势但协整方程仅有截距</td></tr><tr><td>4</td><td>无约束截距+趋势</td><td>有</td><td>某些变量有二次趋势(罕见)</td></tr><tr><td>5</td><td>二次趋势</td><td>有</td><td>极少用</td></tr></tbody></table>
+
+<p>默认最常用的是形式2(<code>trend(constant)</code>在Stata中)或形式3(<code>trend(rconstant)</code>)——假设数据没有确定性的二次趋势。</p>
+
+<h3>5.5 Stata实操</h3>
+
+<pre class="stata-code"><code>* ============================================
+* Johansen协整检验 — 完整Stata流程
+* ============================================
+
+* 步骤1: 确定VAR的滞后阶数
+varsoc y x z, maxlag(8)
+* 综合AIC/BIC/HQIC选择最优p
+* 假设BIC选择p=2
+
+* 步骤2: 执行Johansen检验
+vecrank y x z, lags(2) trend(constant)
+* 输出迹检验和最大特征值检验结果
+* 比较统计量与5%临界值
+
+* 步骤3: 若确定协整秩为1，估计VECM
+vec y x z, rank(1) lags(2) trend(constant)
+
+* 步骤4: 检验协整向量的约束
+* 如检验协整向量中某个系数是否为0
+vec y x z, rank(1) lags(2) trend(constant) aconstraints(1/1)
+
+* 步骤5: VECM诊断
+* 检查残差的自相关
+predict res1, residuals eq(#1)
+predict res2, residuals eq(#2)
+corrgram res1, lags(12)
+wntestq res1, lags(12)</code></pre>
+
+<h3>5.6 Johansen vs EG：选择指南</h3>
+
+<table class="md-table"><thead><tr><th>场景</th><th>推荐方法</th><th>理由</th></tr></thead><tbody><tr><td>2个变量</td><td>EG两步法</td><td>简单、直观、充分</td></tr><tr><td>3+个变量</td><td>Johansen检验</td><td>可确定协整秩、不依赖标准化</td></tr><tr><td>需要做统计推断</td><td>Johansen</td><td>可检验协整向量的线性约束</td></tr><tr><td>样本量小</td><td>EG两步法</td><td>Johansen在小样本下size扭曲更严重</td></tr><tr><td>强调可解释性</td><td>EG两步法</td><td>单方程形式更容易向非技术受众解释</td></tr></tbody></table>
+
+<p><strong>考试策略</strong>：材料分析题中只涉及两个变量(M2和CPI)，使用EG两步法即可。在简答题中若要讨论多变量情境，需说明Johansen方法相对于EG的优势。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec6"></a>
+<h2>§6 格兰杰因果检验</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷材料分析题第（3）问 + VAR 简答题相关）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：M2 增长是否"导致"CPI 上涨？——注意这里的"导致"不是真因果，而是预测能力。</li><li><strong>格兰杰因果的定义</strong>：如果 $x$ 的过去值有助于预测 $y$（在已包含 $y$ 过去值的前提下），则 $x$ 是 $y$ 的格兰杰原因</li><li><strong>检验方法</strong>：F 检验——比较约束模型（只有 y 的滞后）和无约束模型（y + x 的滞后）</li><li><strong>关键警告</strong>：格兰杰因果 ≠ 真正因果关系！可能是遗漏变量（第三因素）同时驱动二者</li><li><strong>样卷考点</strong>：p 值 0.012 < 0.05 → 拒绝"ΔM 不格兰杰导致 ΔP"→ ΔM 是 ΔP 的格兰杰原因</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>6.1 格兰杰因果是什么——以及不是什么</h3>
+
+<p><strong>格兰杰因果(Granger Causality)的定义</strong>：如果利用变量$x$的过去值，在已经包含$y$自身过去值的前提下，能够显著提高对$y$的预测精度，则称$x$是$y$的"格兰杰原因"(Granger-cause)。</p>
+
+<p>用符号表示：如果</p>
+
+<div class="math-p">$$MSE[E(y_t | y_{t-1}, y_{t-2}, \ldots, x_{t-1}, x_{t-2}, \ldots)] < MSE[E(y_t | y_{t-1}, y_{t-2}, \ldots)] \tag{6.1}$$</div>
+
+<p>则$x$是$y$的格兰杰原因。</p>
+
+<p><strong>最关键警告</strong>(考试必考)：<strong>格兰杰因果 ≠ 真正因果关系</strong>。格兰杰因果检验的是<strong>预测能力</strong>(predictability)，而非因果效应(causal effect)。考虑以下反例：</p>
+<ul><li>公鸡打鸣 "格兰杰导致" 太阳升起(两者都有固定周期)</li><li>冰淇淋销量 "格兰杰导致" 溺水死亡(第三因素：气温同时驱动两者)</li><li>理性预期情况下，股价可能 "格兰杰导致" 未来的股利公告(市场已经提前定价)</li></ul>
+
+<h3>6.2 检验方法：VAR框架下的F检验</h3>
+
+<p>在VAR(p)系统中，以检验"$x$是否格兰杰导致$y$"为例：</p>
+
+<p>无约束模型(包含$x$的滞后)：</p>
+
+<div class="math-p">$$y_t = \alpha_1 + \sum_{i=1}^{p} \beta_{1i} y_{t-i} + \sum_{i=1}^{p} \gamma_{1i} x_{t-i} + \varepsilon_{1t} \tag{6.2}$$</div>
+
+<p>约束模型(不包含$x$的滞后)：</p>
+
+<div class="math-p">$$y_t = \alpha_1 + \sum_{i=1}^{p} \beta_{1i} y_{t-i} + \varepsilon_{1t} \tag{6.3}$$</div>
+
+<p><strong>检验假设</strong>：</p>
+<ul><li>$H_0$：$\gamma_{11} = \gamma_{12} = \cdots = \gamma_{1p} = 0$($x$不格兰杰导致$y$)</li><li>$H_1$：至少一个$\gamma_{1i} \neq 0$</li></ul>
+
+<p><strong>F统计量</strong>的构造：</p>
+
+<div class="math-p">$$F = \frac{(RSS_R - RSS_{UR}) / p}{RSS_{UR} / (T - 2p - 1)} \sim F(p, T-2p-1) \tag{6.4}$$</div>
+
+<p>其中$RSS_R$为约束模型的残差平方和，$RSS_{UR}$为无约束模型的残差平方和，$p$为滞后阶数。</p>
+
+<p><strong>决策规则</strong>：如果p值 < 显著性水平(如0.05)，拒绝$H_0$，结论为"$x$是$y$的格兰杰原因"——注意必须附加限定语"在格兰杰意义上"。</p>
+
+<h3>6.3 材料分析题的精确答题模板</h3>
+
+<p>M2与CPI材料分析题中，典型输出为：</p>
+<ul><li>检验"$\Delta M$不格兰杰导致$\Delta P$"：p值 = 0.012 < 0.05 → **拒绝$H_0$**</li><li>检验"$\Delta P$不格兰杰导致$\Delta M$"：p值 = 0.354 > 0.05 → **不能拒绝$H_0$**</li></ul>
+
+<p><strong>标准答案写法</strong>："在5%显著性水平下，$\Delta M$(M2增长率)的过去值对预测$\Delta P$(CPI通胀率)有显著的边际解释力，因此$\Delta M$是$\Delta P$的格兰杰原因。但这一结论仅表示M2增长有助于预测CPI变动，并不直接证明货币政策操作是通货膨胀的真正原因——两者可能同时受产出缺口、预期等第三因素驱动。"</p>
+
+<h3>6.4 格兰杰因果的局限与拓展</h3>
+
+<p><strong>(1) 遗漏变量问题</strong>：如果存在变量$z_t$同时影响$x_t$和$y_t$，但不包含在VAR中，可能出现虚假的格兰杰因果。</p>
+
+<p><strong>(2) 频率敏感性</strong>：格兰杰因果结论可能对数据频率(月度vs季度)敏感——在高频数据中显著的格兰杰因果在低频中可能消失。</p>
+
+<p><strong>(3) 理性预期</strong>：如果经济主体具有前瞻性行为，当前$y_t$可能反映了所有可获得的关于未来$x$的信息，导致标准格兰杰检验失效。</p>
+
+<p><strong>(4) Toda-Yamamoto方法</strong>：当变量为I(1)但不确定是否协整时，可以在VAR(p+d)框架下(其中d为最大单整阶数)用Wald检验判断格兰杰因果——适用于不能确定协整是否存在的稳健情形。</p>
+
+<h3>6.5 Stata实操：格兰杰因果检验</h3>
+
+<pre class="stata-code"><code>* ============================================
+* 格兰杰因果检验 — 完整Stata流程
+* ============================================
+
+* 方法一：基于平稳VAR (差分后数据)
+* 假设已生成DM_t, DP_t (一阶差分)
+* 注意：格兰杰因果要求输入序列平稳!
+
+* 步骤1: 确定VAR滞后阶数
+varsoc DM_t DP_t, maxlag(8)
+* 假设AIC选择p=4
+
+* 步骤2: 估计VAR模型
+var DM_t DP_t, lags(1/4)
+
+* 步骤3: 执行格兰杰因果检验
+vargranger
+* 输出解读：
+* Equation: DM_t
+*   Excluded | chi2    df  Prob&gt;chi2
+*   DP_t     | ...     ..  0.354    ← ΔP不格兰杰导致ΔM (不能拒绝)
+* Equation: DP_t
+*   Excluded | chi2    df  Prob&gt;chi2
+*   DM_t     | ...     ..  0.012    ← ΔM格兰杰导致ΔP (拒绝!)
+
+* 方法二：手动F检验验证(教学用)
+* 无约束模型：y_t对y的滞后和x的滞后回归
+reg DM_t L(1/4).DM_t L(1/4).DP_t
+estimates store UR
+
+* 约束模型：y_t仅对y的滞后回归
+reg DM_t L(1/4).DM_t
+estimates store R
+
+* F检验
+ftest R UR
+* 比较F统计量与临界值
+
+* 方法三：Toda-Yamamoto稳健方法(I(1)变量不确定是否协整)
+* VAR(p+d)中d=1(最大单整阶数)，用p+1阶VAR但仅检验前p阶系数
+var DM_t DP_t, lags(1/5)
+test L1.DP_t L2.DP_t L3.DP_t L4.DP_t
+* 等价于在VAR(5)中检验前4阶ΔP的系数为零</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec7"></a>
+<h2>§7 非线性协整模型（简介）</h2>
+
+<p><strong>重要性</strong>：★ 了解</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：均衡调整速度可能在不同区间不同（如：通胀高于阈值时央行干预更强）</li><li><strong>门限协整</strong>：偏离均衡的程度影响调整速度</li><li><strong>平滑转换协整</strong>：调整速度随偏离程度平滑变化</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p>本章§7为非考试重点，仅需了解基本概念和动机。</p>
+
+<h3>7.1 为什么需要非线性协整？</h3>
+
+<p>经典EG两步法和Johansen检验都假设：协整关系是<strong>线性的</strong>，且调整速度是<strong>常数</strong>。但在现实经济中，这种假设可能不成立。例如：</p>
+<ul><li>央行在通胀高于阈值时才会加息(门限效应)</li><li>套利者在大幅偏离均衡时才介入交易(交易成本导致的非对称调整)</li><li>调整速度可能随偏离程度平滑变化(平滑转换)</li></ul>
+
+<h3>7.2 三种主要形式</h3>
+
+<p><strong>(1) 参数非线性协整(Park & Phillips, 2001)</strong>：$y_t = f(x_t, \theta) + u_t$，其中$f$为已知的非线性函数(如二次函数、指数函数)，$\theta$为未知参数。$x_t$是I(1)，$u_t$是I(0)。</p>
+
+<p><strong>(2) 非参数协整(Wang & Phillips, 2009)</strong>：$y_t = f(x_t) + u_t$，其中$f$是完全未知的平滑函数，通过核估计$\hat{f}(x) = \frac{\sum k((x_t-x)/h) y_t}{\sum k((x_t-x)/h)}$来估计。</p>
+
+<p><strong>(3) 变系数协整(Xiao, 2009)</strong>：$y_t = \beta(z_t)'x_t + u_t$，协整向量$\beta(z_t)$是某个平稳变量$z_t$的函数——长期均衡关系本身随时间或状态变化。</p>
+
+<h3>7.3 门限协整(Threshold Cointegration)的直觉</h3>
+
+<p>这是非线性ECM中最直观也最实用的一种。标准ECM假设调整速度$\gamma$是常数，但在现实中，调整可能只在偏离足够大时才发生。门限ECM设定：</p>
+
+<div class="math-p">$$\Delta y_t = \begin{cases} \gamma_1 z_{t-1} + \cdots & \text{if } |z_{t-1}| \leq \tau \text{ (小偏离，不调整)} \\ \gamma_2 z_{t-1} + \cdots & \text{if } |z_{t-1}| > \tau \text{ (大偏离，迅速调整)} \end{cases} \tag{7.1}$$</div>
+
+<p>这在<strong>配对交易</strong>(pairs trading)中有直接应用：只有当价差超过交易成本阈值时才建仓。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec8"></a>
+<h2>§8 案例分析：多只股票的协整分析</h2>
+
+<p><strong>重要性</strong>：★★ 重要（配对交易策略）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>分析目标</strong>：检验两只银行股（如工商银行 vs 建设银行）是否存在协整关系，构建配对交易策略</li><li><strong>流程</strong>：单整阶数判断 → EG 两步法 → ECM → 交易信号</li><li><strong>配对交易逻辑</strong>：协整 → 价差均值回归 → 价差偏离时建仓 → 回归时平仓</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>8.1 案例背景与分析逻辑</h3>
+
+<p>选择纽约证券交易所的两只股票——BHP(澳大利亚矿业)和VALE(巴西矿业)，两者都属于自然资源行业，面临相似的风险因素(大宗商品价格、全球需求等)。由于两家公司的业务本质相似，它们的股价可能共享一个长期均衡关系——这正是协整检验和配对交易的理想场景。</p>
+
+<p><strong>配对交易的逻辑</strong>：如果两只股票的(对数)价格存在协整关系，它们的价差$w_t = p_{1t} - \hat{\gamma} p_{2t}$是一个均值回归的平稳过程。当价差偏离其均值超过一定阈值时，做空"高估"的股票、做多"低估"的股票；当价差回归均值时平仓获利。</p>
+
+<h3>8.2 标准分析流程</h3>
+
+<pre class="stata-code"><code>* ============================================
+* 配对交易完整实证流程
+* ============================================
+
+* 步骤0：数据准备(对数价格)
+gen lp1 = ln(price_BHP)
+gen lp2 = ln(price_VALE)
+tsset date
+
+* 步骤1：单整阶数判断
+* 水平值检验
+dfuller lp1, lags(4)
+dfuller lp2, lags(4)
+* 预期：不能拒绝单位根 → I(1)嫌疑
+
+* 一阶差分检验
+dfuller D.lp1, lags(4)
+dfuller D.lp2, lags(4)
+* 预期：拒绝单位根 → Δlp ~ I(0)
+* 结论：lp1和lp2均为I(1)
+
+* 步骤2：EG两步法协整检验
+reg lp1 lp2
+predict w_hat, residuals
+
+* 残差ADF检验(EG临界值!)
+dfuller w_hat, noconstant lags(4)
+* 若ADF统计量 &lt; EG临界值 → 存在协整
+
+* 步骤3：估计误差修正模型
+gen Dw = w_hat - w_hat[_n-1]
+gen L_w = w_hat[_n-1]
+
+* 双变量ECM
+var D.lp1 D.lp2, lags(1/2)
+* 等价VECM
+vec lp1 lp2, rank(1) lags(2)
+
+* 步骤4：构建交易信号
+* 计算价差的均值和标准差
+summarize w_hat
+gen signal = 0
+replace signal = 1 if w_hat &gt; r(mean) + 2*r(sd)   // 做空lp1，做多lp2
+replace signal = -1 if w_hat &lt; r(mean) - 2*r(sd)   // 做多lp1，做空lp2
+* 当价差回到均值附近时平仓</code></pre>
+
+<h3>8.3 案例关键教训</h3>
+
+<p><strong>(1) 协整不等于套利保证</strong>：即使协整检验通过，价差回归均值的时间可能很长——需要资金管理和止损策略。</p>
+
+<p><strong>(2) 协整关系可能断裂</strong>：企业的基本面变化(如并购、业务转型)可能导致原有的协整关系不再成立。需要定期重新检验。</p>
+
+<p><strong>(3) 交易成本很重要</strong>：价差必须偏离足够大(超过交易成本+风险溢价)才能产生正期望收益。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec9"></a>
+<h2>§9 全章总结与综合习题</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<p>（见重点内容申明）</p>
+
+<h3>二、重点内容申明</h3>
+
+<h3>9.1 五条核心小结</h3>
+
+<p><strong>1. 伪回归是I(1)序列OLS的"默认风险"</strong>：两个独立随机游走做OLS，t检验以$\sqrt{T}$速率发散，$R^2$不收敛于0。但伪回归的前提是"不存在协整"——协整存在时OLS是超一致的。</p>
+
+<p><strong>2. 协整 = 降阶 + 长期均衡</strong>：I(1) + I(1) → I(0)——这本身就是"奇迹"：两个发散过程放在一起竟然可以产生平稳的东西。这意味着它们共享共同的随机趋势(common stochastic trend)。</p>
+
+<p><strong>3. EG两步法是"协整是否存在"的敲门砖</strong>：OLS提取残差 + 残差ADF检验。但第二步的临界值必须用EG临界值而非标准DF临界值——因为OLS残差是"最优拟合"产物，天然比原始数据更"平稳"。</p>
+
+<p><strong>4. ECM是"协整的操作系统"</strong>：Granger表示定理保证协整和ECM一一对应。ECM的误差修正系数$\gamma$必须为负——这是系统向均衡回归的数学表现。ECM和ARDL(1,1)是等价的，$\gamma = \alpha_1 - 1$。</p>
+
+<p><strong>5. 格兰杰因果是预测工具，不是因果工具</strong>：$\Delta M$格兰杰导致$\Delta P$只意味着M2的过去值有助于预测CPI——可能只是"领先指标"关系，而非真正的因果链。</p>
+
+<h3>9.2 EG / Johansen / ECM 方法选择决策树</h3>
+
+<pre class="code-block"><code>待分析数据
+    │
+    ├─ 变量数 = 2 ？
+    │   ├─ 是 → 单整阶数均为I(1)？
+    │   │   ├─ 是 → EG两步法
+    │   │   │   ├─ 残差ADF &lt; EG临界值 → 协整成立 → 建立ECM
+    │   │   │   └─ 残差ADF &gt; EG临界值 → 无协整 → 差分后建VAR
+    │   │   └─ 否 → 对应阶数的平稳化处理
+    │   └─ 否 → 变量数 ≥ 3
+    │       ├─ Johansen检验确定协整秩h
+    │       │   ├─ h = 0 → 差分VAR
+    │       │   ├─ h = 1 → VECM(rank=1)
+    │       │   └─ h &gt; 1 → VECM(rank=h) + 协整向量约束检验
+    │       └─ 若不确定是否协整 → 平衡回归M4(稳健推断)
+    └─ 格兰杰因果检验（基于平稳VAR或Toda-Yamamoto）</code></pre>
+
+<h3>9.3 伪回归 → 协整 → ECM 关系图</h3>
+
+<pre class="code-block"><code>伪回归                      协整                        ECM
+(Spurious)              (Cointegration)          (Error Correction)
+                                                          
+两个I(1)序列独立      →   两个I(1)序列存在   →    Δy_t = βΔx_t 
+OLS给出虚假显著          长期均衡关系            + γ(y_{t-1}-θx_{t-1})
+                          y_t - θx_t ~ I(0)       + ε_t
+                          ↓                              ↓
+特征：R²高，DW低      OLS是超一致的           γ&lt;0：向均衡回归
+      t值异常大        β̂以T速率收敛            短期+长期统一
+                                                          
+条件：无协整             条件：有协整              条件：协整成立</code></pre>
+
+<h3>9.4 速记口诀</h3>
+
+<blockquote><strong>伪回归三个高：R方高，t值高，错误率更高。</strong>
+
+<strong>协整两个降：阶数降(I→0)，偏差降(超一致)。</strong>
+
+<strong>EG两步不能省：先OLS取残差，再ADF看临界——记着比DF严。</strong>
+
+<strong>ECM一个负：γ必须小于零，负得越多回得快。</strong>
+
+<strong>格兰杰一句话：过去能预测不等于因果，第三因素要当心。</strong></blockquote>
+
+<h3>9.5 完整流程Stata汇总</h3>
+
+<pre class="stata-code"><code>* ============================================
+* 第五章完整分析流程：从单整检验到ECM
+* 适用于材料分析题(M2 &amp; CPI)
+* ============================================
+clear all
+use "your_data.dta", clear  
+tsset timevar
+
+* ===== 阶段1: 单整阶数判断 =====
+* 水平值ADF
+dfuller M_t, lags(4) trend
+dfuller P_t, lags(4) trend
+* 一阶差分ADF
+dfuller D.M_t, lags(4)
+dfuller D.P_t, lags(4)
+* 结论：M_t ~ I(1), P_t ~ I(1)
+
+* ===== 阶段2: EG两步法协整检验 =====
+* Step 1: 长期均衡OLS
+reg M_t P_t
+predict uhat_eg, res
+* Step 2: 残差ADF (EG临界值!)
+dfuller uhat_eg, noconstant lags(4)
+* 若ADF统计量&lt;EG临界值 → 协整存在!
+
+* ===== 阶段3: ECM估计 =====
+gen DM_t = D.M_t
+gen DP_t = D.P_t
+gen L_uhat = uhat_eg[_n-1]
+
+* 估计ECM
+reg DM_t DP_t L_uhat
+* 检验：γ̂ (L_uhat系数) &lt; 0 且显著 ✓
+
+* ===== 阶段4: 格兰杰因果检验 =====
+varsoc DM_t DP_t, maxlag(8)
+var DM_t DP_t, lags(1/4)
+vargranger
+* 解读p值，写出标准结论
+
+* ===== 阶段5: 诊断与稳健性 =====
+* 残差白噪声检验
+predict res_final, residuals
+corrgram res_final, lags(12)
+wntestq res_final, lags(12)
+
+* Johansen验证(即使两变量也可用)
+vecrank M_t P_t, lags(4) trend(constant)
+* 应与EG结论一致</code></pre>
+
+<hr>
+
+<h2>附录：关键公式速查</h2>
+
+<h3>A.1 伪回归核心公式</h3>
+
+<div class="math-p">$$\hat{\beta} \xrightarrow{d} \left(\frac{\sigma_u}{\sigma_v}\right) \frac{\int_0^1 W_x W_y dr - \int_0^1 W_x dr \int_0^1 W_y dr}{\int_0^1 W_x^2 dr - (\int_0^1 W_x dr)^2} \tag{A.1}$$</div>
+
+<div class="math-p">$$R^2_{\text{带漂移}} = 1 - \frac{O_p(T^2)}{O_p(T^3)} \to 1 \tag{A.2}$$</div>
+
+<h3>A.2 协整与超一致性</h3>
+
+<div class="math-p">$$T(\hat{\beta} - \beta) = O_p(1) \quad \text{(超一致：T速率收敛)} \tag{A.3}$$</div>
+
+<p>vs 平稳回归：$\sqrt{T}(\hat{\beta} - \beta) \xrightarrow{d} N(0, \sigma^2)$</p>
+
+<h3>A.3 ECM核心方程</h3>
+
+<div class="math-p">$$\Delta y_t = \beta_0 \Delta x_t + \gamma(y_{t-1} - \theta x_{t-1}) + \varepsilon_t, \quad \gamma < 0 \tag{A.4}$$</div>
+
+<div class="math-p">$$\gamma = \alpha_1 - 1, \quad \theta = \frac{\beta_0 + \beta_1}{1 - \alpha_1} \tag{A.5}$$</div>
+
+<h3>A.4 格兰杰因果</h3>
+
+<div class="math-p">无约束：$$y_t = \alpha + \sum_{i=1}^p \beta_i y_{t-i} + \sum_{i=1}^p \gamma_i x_{t-i} + \varepsilon_t \tag{A.6}$$</div>
+
+<div class="math-p">约束：$$y_t = \alpha + \sum_{i=1}^p \beta_i y_{t-i} + \varepsilon_t \tag{A.7}$$</div>
+
+<div class="math-p">$$F = \frac{(RSS_R - RSS_{UR})/p}{RSS_{UR}/(T-2p-1)} \tag{A.8}$$</div>
+
+<h3>A.5 Johansen迹统计量</h3>
+
+<div class="math-p">$$\lambda_{\text{trace}}(r) = -T \sum_{i=r+1}^{n} \ln(1 - \hat{\lambda}_i) \tag{A.9}$$</div>
+
+<hr>
+
+  </main>
+</div>
+<button id="btt" title="回到顶部" aria-label="回到顶部">↑</button>
+<div class="footer">2026-06-25 · 三段式复习资料 · 脉络梳理 + 重点内容申明 + 习题</div>
+<script>
+// 暗色模式 (localStorage key per chapter)
+const LS_KEY = '第5章 协整时间序列模型';
+const themeBtn = document.getElementById('themeBtn');
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️ 亮色' : '🌙 暗色';
+  try { localStorage.setItem(LS_KEY, d ? '1' : '0') } catch(e) {}
+}
+const saved = (() => { try { return localStorage.getItem(LS_KEY) } catch(e) { return null } })();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+// 移动端目录
+const tocBtn = document.getElementById('tocBtn');
+tocBtn.onclick = () => {
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+};
+// 进度条
+const pbar = document.getElementById('pbar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  pbar.style.width = (h > 0 ? (scrollY / h * 100) : 0) + '%';
+  document.getElementById('btt').style.display = scrollY > 400 ? 'flex' : 'none';
+}, {passive: true});
+document.getElementById('btt').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+// 侧边栏高亮
+const sectLinks = Array.from(document.querySelectorAll('.sidebar a[data-sec]'));
+const sections = sectLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+const obs = new IntersectionObserver((es) => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      sectLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === e.target.id));
+    }
+  });
+}, {rootMargin: '-80px 0px -70% 0px'});
+sections.forEach(s => obs.observe(s));
+function expandAll() {
+  document.querySelectorAll('details').forEach(d => d.open = true);
+}
+</script>
+</body>
+</html>

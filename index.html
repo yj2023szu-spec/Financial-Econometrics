@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高级金融计量分析 · 期末复习资料</title>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   期末学习网站 · 主页面
+   沿用 V2 设计系统 — 暖白纸质书感 + 暗色双主题
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+  --success: #3b7a4b;
+  --warn: #a06830;
+
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --warn: #d4a258;
+  --shadow: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.3), 0 2px 8px rgba(0,0,0,.2);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  transition:background .3s,color .3s;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+
+/* ── Hero ──────────────────────────────────────────── */
+.hero{
+  text-align:center;padding:64px 24px 48px;
+  background:linear-gradient(180deg,var(--accent-lt) 0%,var(--bg) 100%);
+  border-bottom:1px solid var(--border);
+}
+.hero h1{
+  font-family:var(--font-heading);font-size:clamp(24px,5vw,36px);font-weight:800;
+  color:var(--accent-dk);letter-spacing:.02em;margin-bottom:8px;
+}
+.hero .subtitle{
+  font-size:15px;color:var(--text2);font-family:var(--font-heading);
+  margin-bottom:4px;
+}
+.hero .meta{
+  font-size:13px;color:var(--text3);margin-top:8px;
+}
+
+/* ── Theme Toggle ──────────────────────────────────── */
+.toolbar{
+  position:fixed;top:16px;right:16px;z-index:100;
+  display:flex;gap:8px;
+}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:20px;cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+  box-shadow:var(--shadow);
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Chapter Grid ──────────────────────────────────── */
+.container{max-width:1100px;margin:0 auto;padding:32px 24px 56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
+
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:28px 26px 24px;
+  box-shadow:var(--shadow);transition:all .25s;
+  text-decoration:none;color:inherit;display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+}
+.card:hover{
+  transform:translateY(-3px);box-shadow:var(--shadow-lg);
+  border-color:var(--accent);
+}
+/* 左侧色条 */
+.card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:var(--accent);opacity:0;transition:opacity .25s;
+}
+.card:hover::before{opacity:1}
+
+.card .ch-num{
+  font-family:var(--font-heading);font-size:13px;font-weight:700;
+  color:var(--accent);letter-spacing:.08em;margin-bottom:6px;
+}
+.card .ch-title{
+  font-family:var(--font-heading);font-size:18px;font-weight:700;
+  color:var(--text);margin-bottom:12px;line-height:1.35;
+}
+.card .ch-desc{
+  font-size:14px;color:var(--text2);line-height:1.7;flex:1;
+}
+.card .ch-tags{
+  margin-top:16px;display:flex;flex-wrap:wrap;gap:6px;
+}
+.card .tag{
+  font-size:11px;font-family:var(--font-heading);
+  padding:3px 10px;border-radius:12px;
+  background:var(--accent-lt);color:var(--accent);
+  white-space:nowrap;
+}
+.card .tag.warn{background:var(--warn);color:#fff}
+
+/* 第3章跳过说明 */
+.card.skipped{opacity:.45;pointer-events:none}
+.card.skipped::before{background:var(--text3)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  text-align:center;padding:32px 24px;
+  color:var(--text3);font-size:13px;font-family:var(--font-heading);
+  border-top:1px solid var(--border-lt);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:720px){
+  .hero{padding:48px 16px 36px}
+  .grid{grid-template-columns:1fr;gap:16px}
+  .container{padding:20px 14px}
+}
+@media print{
+  .toolbar{display:none}
+  body{background:#fff;color:#000}
+  .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+</div>
+
+<div class="hero">
+  <h1>高级金融计量分析</h1>
+  <p class="subtitle">期末复习资料 · 三段式教学骨架（脉络梳理 + 重点内容申明）</p>
+  <p class="meta">教材：时间序列分析（林锐·西南财经大学） | 考试范围：第1–6章 + VAR补充</p>
+</div>
+
+<div class="container">
+  <div class="grid">
+    <!-- 第1章 -->
+    <a href="第1章 时间序列分析基础.html" class="card">
+      <div class="ch-num">CHAPTER 01</div>
+      <div class="ch-title">时间序列分析基础</div>
+      <div class="ch-desc">上证指数 20 年月收益率——横截面回归假设全部失效。本章建立时间序列分析的核心地基：数据类型、平稳性概念、白噪声、ACF/PACF。</div>
+      <div class="ch-tags"><span class="tag">平稳性</span><span class="tag">ACF / PACF</span><span class="tag">白噪声</span></div>
+    </a>
+
+    <!-- 第2章 -->
+    <a href="第2章 线性时间序列模型.html" class="card">
+      <div class="ch-num">CHAPTER 02</div>
+      <div class="ch-title">线性时间序列模型</div>
+      <div class="ch-desc">CPI 有自相关性→如何建模？AR(p) / MA(q) / ARMA(p,q) 三大模型族，AIC/BIC 定阶准则，Box-Jenkins 方法论，MLE 估计。</div>
+      <div class="ch-tags"><span class="tag">AR / MA / ARMA</span><span class="tag">AIC / BIC</span><span class="tag">MLE</span></div>
+    </a>
+
+    <!-- 第3章 -->
+    <a href="第3章 单位根时间序列模型.html" class="card">
+      <div class="ch-num">CHAPTER 03</div>
+      <div class="ch-title">单位根时间序列模型</div>
+      <div class="ch-desc">AR(1) 系数≈0.998——冲击永不衰减。区分趋势平稳 vs 差分平稳，ADF/KPSS/PP 检验，单整阶数判断。</div>
+      <div class="ch-tags"><span class="tag">ADF 检验</span><span class="tag">KPSS</span><span class="tag">单位根</span></div>
+    </a>
+
+    <!-- 第4章 跳过 -->
+    <div class="card skipped">
+      <div class="ch-num">CHAPTER 04</div>
+      <div class="ch-title">非线性时间序列模型</div>
+      <div class="ch-desc">不在考试范围内，已跳过。</div>
+      <div class="ch-tags"><span class="tag">略过</span></div>
+    </div>
+
+    <!-- 第5章 -->
+    <a href="第5章 协整时间序列模型.html" class="card">
+      <div class="ch-num">CHAPTER 05</div>
+      <div class="ch-title">协整时间序列模型</div>
+      <div class="ch-desc">M2 和 CPI 都在涨→OLS 显著？两个 I(1) 序列之间的长期均衡：EG 两步法、误差修正模型 ECM、Johansen 检验、格兰杰因果。</div>
+      <div class="ch-tags"><span class="tag">协整</span><span class="tag">EG 两步法</span><span class="tag">ECM</span></div>
+    </a>
+
+    <!-- 第6章 -->
+    <a href="第6章 波动率模型.html" class="card">
+      <div class="ch-num">CHAPTER 06</div>
+      <div class="ch-title">波动率模型</div>
+      <div class="ch-desc">大涨之后必有大跌——波动率聚集。ARCH / GARCH 族模型：从条件方差建模到非对称 EGARCH / TGARCH，多元 CCC / DCC / BEKK。</div>
+      <div class="ch-tags"><span class="tag">ARCH / GARCH</span><span class="tag">EGARCH</span><span class="tag">杠杆效应</span></div>
+    </a>
+
+    <!-- VAR 补充 -->
+    <a href="补充： 向量自回归模型.html" class="card">
+      <div class="ch-num">SUPPLEMENT</div>
+      <div class="ch-title">向量自回归（VAR）模型</div>
+      <div class="ch-desc">M2 和 CPI 互相影响——单变量 ARMA 无法刻画。VAR 系统、脉冲响应函数 OIRF/GIRF、方差分解 FEVD、Local Projection。</div>
+      <div class="ch-tags"><span class="tag">VAR</span><span class="tag">脉冲响应</span><span class="tag">FEVD</span></div>
+    </a>
+
+    <!-- 样卷 -->
+    <a href="../intermediates/样卷solution/样卷solution.md" class="card" style="border-style:dashed">
+      <div class="ch-num">📝 EXAM</div>
+      <div class="ch-title">样卷参考答案</div>
+      <div class="ch-desc">判断题 + 证明题 + 简答题 + 材料分析题的详细解答。涵盖 AIC/BIC、白噪声/平稳性、EGARCH、ADF/KPSS 等全部考点。</div>
+      <div class="ch-tags"><span class="tag warn">样卷解析</span></div>
+    </a>
+  </div>
+</div>
+
+<div class="footer">
+  高级金融计量分析 · 期末复习资料 · 三段式教学骨架<br>
+  脉络梳理 + 重点内容申明 | 基于教材与课堂 PPT 整理
+</div>
+
+<script>
+// 暗色模式
+const themeBtn = document.getElementById('themeBtn');
+const LS_KEY = 'fe-review-theme';
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️' : '🌙';
+  try { localStorage.setItem(LS_KEY, d?'1':'0') } catch(e) {}
+}
+const saved = (()=>{try{return localStorage.getItem(LS_KEY)}catch(e){return null}})();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+</script>
+</body>
+</html>

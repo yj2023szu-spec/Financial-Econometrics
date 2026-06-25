@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第2章 线性时间序列模型 — 三段式复习骨架</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   三段式复习资料 · 设计系统 V2
+   从零构建，无原项目预置残留
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  /* 暖白基调 — 纸质书感 */
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+
+  /* 代码区 */
+  --code-bg: #1a1e2b;
+  --code-text: #d6deeb;
+  --code-accent: #82aaff;
+
+  /* 主题色系 */
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+
+  /* 功能色 */
+  --success: #3b7a4b;
+  --success-lt: #edf6ef;
+  --warn: #a06830;
+  --warn-lt: #fdf6ee;
+  --danger: #b33a3a;
+  --danger-lt: #fdf0f0;
+  --purple: #6b4c9a;
+  --purple-lt: #f4f0f8;
+  --cyan: #2d7f8e;
+  --cyan-lt: #edf6f8;
+
+  /* 排版 */
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Source Code Pro', monospace;
+
+  --maxw: 1100px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --code-bg: #0d0f14;
+  --code-text: #c8d6e5;
+  --code-accent: #82aaff;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --success-lt: #1a2e1e;
+  --warn: #d4a258;
+  --warn-lt: #302418;
+  --danger: #d46565;
+  --danger-lt: #301c1c;
+  --purple: #9b7cc4;
+  --purple-lt: #241e30;
+  --cyan: #5aaab8;
+  --cyan-lt: #18282c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+
+/* ── Top Navigation Bar ───────────────────────────── */
+.top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(253,251,247,.9);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:background .3s;
+}
+html.dark .top-bar{background:rgba(17,19,24,.9)}
+.top-inner{
+  max-width:var(--maxw);margin:0 auto;
+  padding:12px 28px;display:flex;align-items:center;gap:20px;
+}
+.top-inner h1{font-size:15px;font-weight:600;font-family:var(--font-heading);letter-spacing:.01em}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Progress Bar ─────────────────────────────────── */
+.progress-wrap{height:2px;background:transparent}
+.progress-bar{
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--cyan));
+  transition:width .2s ease-out;
+}
+
+/* ── Layout ────────────────────────────────────────── */
+.layout{
+  max-width:var(--maxw);margin:0 auto;
+  display:grid;grid-template-columns:280px 1fr;gap:44px;padding:32px 28px 48px;
+}
+
+/* ── Sidebar ───────────────────────────────────────── */
+.sidebar{
+  position:sticky;top:80px;align-self:start;
+  max-height:calc(100vh - 120px);overflow-y:auto;
+  padding:16px 0;
+}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px}
+.sidebar-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--text3);
+  padding:4px 14px 8px;font-family:var(--font-heading);
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  text-decoration:none;color:var(--text2);font-size:13px;
+  font-family:var(--font-heading);border-left:3px solid transparent;
+  transition:all .18s;
+  line-height:1.45;
+}
+.sidebar a .sec-num{
+  font-size:11px;font-weight:700;color:var(--accent);
+  min-width:26px;opacity:.75;
+}
+.sidebar a:hover{
+  background:var(--card);color:var(--text);
+  border-left-color:var(--accent-lt);
+}
+.sidebar a.active{
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  color:var(--accent);border-left-color:var(--accent);font-weight:600;
+}
+.sidebar a.active .sec-num{opacity:1}
+.sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lt)}
+
+/* ── Main Content ──────────────────────────────────── */
+.main{min-width:0;counter-reset:exercise}
+
+/* Section header */
+.main h2{
+  font-family:var(--font-heading);font-size:26px;font-weight:800;
+  margin:56px 0 16px;padding-top:20px;
+  border-top:3px solid var(--accent);color:var(--accent-dk);
+  letter-spacing:.02em;text-wrap:balance;
+}
+.main h2:first-of-type{border-top:none;margin-top:0;padding-top:0}
+
+/* Sub-section */
+.main h3{
+  font-family:var(--font-heading);font-size:19px;font-weight:700;
+  margin:36px 0 12px;color:var(--accent);
+  padding-left:12px;border-left:4px solid var(--accent);text-wrap:balance;
+}
+
+/* Sub-sub-section */
+.main h4{
+  font-family:var(--font-heading);font-size:16px;font-weight:600;
+  margin:24px 0 8px;color:var(--text);text-wrap:balance;
+}
+
+/* Paragraph */
+.main p{margin:12px 0;text-indent:2em}
+.main p:first-of-type{text-indent:0}
+
+/* Lists */
+.main ul,.main ol{margin:10px 0;padding-left:28px}
+.main li{margin:6px 0;padding-left:4px}
+.main li::marker{color:var(--accent)}
+
+/* Inline text */
+.main strong{color:var(--text);font-weight:700}
+.main em{font-style:italic;color:var(--text2)}
+.main a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-lt)}
+.main a:hover{border-bottom-color:var(--accent)}
+
+/* Blockquote — 用于重要性标注和提示 */
+.main blockquote{
+  margin:20px 0;padding:16px 20px;
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+  color:var(--text2);font-size:15px;
+}
+.main blockquote strong{color:var(--accent)}
+
+/* 隐藏正文中的冗余文本目录（侧边栏已提供导航） */
+.inline-toc{display:none}
+/* Horizontal rule */
+hr{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:40px 0;
+}
+
+/* ── Code ──────────────────────────────────────────── */
+code{
+  background:var(--accent-lt);padding:2px 7px;border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:.88em;color:var(--accent-dk);
+}
+pre.stata-code,pre.code-block{
+  background:var(--code-bg);color:var(--code-text);
+  padding:20px 24px;border-radius:var(--radius);overflow-x:auto;
+  font-family:var(--font-mono);font-size:13.5px;line-height:1.65;
+  margin:18px 0;box-shadow:var(--shadow-card);
+}
+pre.stata-code code,pre.code-block code{
+  background:transparent;padding:0;color:inherit;font-size:inherit;
+}
+
+/* ── Tables ────────────────────────────────────────── */
+.md-table{
+  border-collapse:collapse;width:100%;margin:18px 0;font-size:14px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-card);
+}
+.md-table th,.md-table td{
+  border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;
+}
+.md-table th{background:var(--accent);color:#fff;font-weight:600;font-family:var(--font-heading)}
+.md-table tr:nth-child(2n) td{background:var(--card)}
+html.dark .md-table th{background:var(--accent-dk)}
+
+/* ── Callout Cards ─────────────────────────────────── */
+.callout{
+  margin:18px 0;padding:16px 20px;border-radius:var(--radius);
+  border-left:5px solid var(--accent);background:var(--accent-lt);
+  box-shadow:var(--shadow-card);break-inside:avoid;
+}
+.callout.warn{border-color:var(--warn);background:var(--warn-lt)}
+.callout.danger{border-color:var(--danger);background:var(--danger-lt)}
+.callout.success{border-color:var(--success);background:var(--success-lt)}
+.callout.purple{border-color:var(--purple);background:var(--purple-lt)}
+.callout.cyan{border-color:var(--cyan);background:var(--cyan-lt)}
+
+/* ── Exercise (details/summary) ────────────────────── */
+details{
+  margin:12px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-card);
+  transition:box-shadow .2s;break-inside:avoid;
+}
+details:hover{box-shadow:var(--shadow-hover)}
+details summary{
+  cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;
+  font-family:var(--font-heading);color:var(--text);
+  list-style:none;display:flex;align-items:center;gap:8px;
+  user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{
+  content:'▸';color:var(--accent);font-size:13px;
+  transition:transform .2s;display:inline-block;
+}
+details[open] summary::before{content:'▾';transform:rotate(0)}
+/* 答案内容：缩小字号，增加右边距 */
+details[open]{
+  padding:0 24px 18px 20px;
+}
+details[open] > p,
+details[open] > ul,
+details[open] > ol,
+details[open] > blockquote{
+  font-size:14px;line-height:1.7;
+  margin:6px 0;padding-right:12px;
+}
+details[open] > p{text-indent:0}
+
+/* ── Math (KaTeX) ──────────────────────────────────── */
+.math-p{margin:18px 0}
+.katex-display{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.katex{font-size:1.08em}
+
+/* ── Back to Top ───────────────────────────────────── */
+#btt{
+  position:fixed;right:24px;bottom:24px;width:42px;height:42px;
+  border-radius:50%;background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:18px;display:none;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  transition:all .2s;z-index:90;
+}
+#btt:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  max-width:var(--maxw);margin:0 auto;padding:32px 28px;
+  color:var(--text3);font-size:13px;text-align:center;
+  border-top:1px solid var(--border-lt);font-family:var(--font-heading);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:20px 16px;gap:0}
+  .sidebar{display:none}
+  .top-inner{padding:10px 16px}
+  .top-inner h1{font-size:13px}
+  .main h2{font-size:22px;margin-top:36px}
+  .main h3{font-size:17px}
+  body{font-size:15px}
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print{
+  @page{margin:2cm}
+  .top-bar,.sidebar,#btt,.progress-wrap,script{display:none!important}
+  .layout{display:block;max-width:100%;padding:0}
+  body{font-size:11pt;line-height:1.55;color:#000;background:#fff}
+  .main h2{page-break-before:auto;border-top:1px solid #ccc}
+  .main h3{border-left:2px solid #333}
+  .callout,details,.md-table,pre{break-inside:avoid}
+  pre.stata-code,pre.code-block{background:#f5f5f5;color:#000;border:1px solid #ccc}
+  code{background:#f0f0f0;color:#000}
+  a{color:#000;text-decoration:none;border:none}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="top-inner">
+    <h1>第2章 线性时间序列模型 — 三段式复习骨架</h1>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+    <button class="btn" id="tocBtn" title="显示目录">☰</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">章节导航</div>
+    <nav class="sidebar-nav"><a href="#sec0" data-sec="sec0"><span class="sec-num">§0</span>全章导论：从相关性到可预测性——线性时间序列建模</a>
+    <a href="#sec1" data-sec="sec1"><span class="sec-num">§1</span>线性时间序列过程与 Wold 分解</a>
+    <a href="#sec2" data-sec="sec2"><span class="sec-num">§2</span>自回归模型（AR）——用自己过去解释自己 ★★★</a>
+    <a href="#sec3" data-sec="sec3"><span class="sec-num">§3</span>滑动平均模型（MA）——用过去冲击解释现在 ★★★</a>
+    <a href="#sec4" data-sec="sec4"><span class="sec-num">§4</span>自回归滑动平均模型（ARMA）——节俭原则的最优解</a>
+    <a href="#sec5" data-sec="sec5"><span class="sec-num">§5</span>模型定阶：AIC 与 BIC ★★★</a>
+    <a href="#sec6" data-sec="sec6"><span class="sec-num">§6</span>Box-Jenkins 建模方法论</a>
+    <a href="#sec7" data-sec="sec7"><span class="sec-num">§7</span>预测：从模型到应用</a>
+    <a href="#sec8" data-sec="sec8"><span class="sec-num">§8</span>极大似然估计（MLE）原理</a>
+    <a href="#sec9" data-sec="sec9"><span class="sec-num">§9</span>案例分析：中国消费者物价指数（CPI）建模</a>
+    <a href="#sec10" data-sec="sec10"><span class="sec-num">§10</span>全章总结与综合习题</a></nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-label">工具</div>
+      <a href="#" onclick="window.print();return false">🖨️ 打印 / 导出 PDF</a>
+      <a href="#" onclick="expandAll();return false">📖 展开所有习题答案</a>
+    </div>
+  </aside>
+  <main class="main">
+
+<blockquote><strong>三段式结构</strong>：每节 = 脉络梳理 + 重点内容申明 + 习题。
+费曼讲法 · 三问自检 · 借助外部教材扩充习题。</blockquote>
+
+<hr>
+
+<p><div class="inline-toc"></p>
+<h2>目录</h2>
+
+<ul><li>[§0 全章导论：从相关性到可预测性——线性时间序列建模](#sec0)</li><li>[§1 线性时间序列过程与 Wold 分解](#sec1)</li><li>[§2 自回归模型（AR）——用自己过去解释自己 ★★★](#sec2)</li><li>[§3 滑动平均模型（MA）——用过去冲击解释现在 ★★★](#sec3)</li><li>[§4 自回归滑动平均模型（ARMA）——节俭原则的最优解](#sec4)</li><li>[§5 模型定阶：AIC 与 BIC ★★★](#sec5)</li><li>[§6 Box-Jenkins 建模方法论](#sec6)</li><li>[§7 预测：从模型到应用](#sec7)</li><li>[§8 极大似然估计（MLE）原理](#sec8)</li><li>[§9 案例分析：中国消费者物价指数（CPI）建模](#sec9)</li><li>[§10 全章总结与综合习题](#sec10)</li></ul>
+<p></div></p>
+
+<hr>
+
+<a id="sec0"></a>
+<h2>§0 全章导论：从相关性到可预测性——线性时间序列建模</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>开场 Puzzle</strong>：你发现 CPI 序列有显著的自相关性——说明今天和昨天有关。但"有关"不等于"能用模型刻画"。如何把这种相关性转化成一个可估计、可预测的数学模型？</li><li><strong>区分两个概念</strong>：描述性统计（ACF/PACF 看图）vs 正式建模（AR/MA/ARMA 参数估计+推断）</li><li>全章方法谱系：</li></ul>
+<pre class="code-block"><code>  线性过程定义(Wold分解)
+    → AR(p)：用自己过去解释自己
+      → MA(q)：用过去冲击解释现在
+        → ARMA(p,q)：节俭原则下的最优组合
+          → 模型定阶(AIC/BIC/HQIC)
+            → 参数估计(OLS/ML)
+              → 模型诊断(残差白噪声检验)
+                → 预测</code></pre>
+<ul><li><strong>一句话主线</strong>：ARMA 模型是用最少的参数刻画时间序列动态依赖结构的经典框架——理解其统计性质（均值/方差/自协方差）、估计方法（似然函数）和定阶准则（AIC/BIC）是考试的重中之重。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>0.1 本章在考试中的定位</h3>
+
+<p>本章是整个《高级金融计量分析》课程中<strong>权重最高</strong>的一章。样卷的三大题型——证明题、简答题、判断题——均直接取材于此。具体来说：</p>
+
+<ul><li><strong>证明题第1大题（MA(1)可逆性 + 似然函数）</strong> 出自 §3 和 §8；</li><li><strong>简答题第1题（MA(2)均值/方差/自协方差/ACF计算）</strong> 出自 §3；</li><li><strong>判断题第1题（AIC与BIC比较）</strong> 出自 §5。</li></ul>
+
+<p>因此，本章的复习策略不是"泛泛了解"，而是<strong>逐公式推导、逐定理证明</strong>——考试会要求你手写推导过程，而非仅知道结论。</p>
+
+<h3>0.2 核心认知：从"相关"到"可建模"</h3>
+
+<p>时间序列分析最朴素的问题可以这样表述：你手头有一串按时间排列的数据（比如每天的股价收益率），你发现今天的值和昨天的值之间存在统计相关性——用计量语言说，就是<strong>自相关（autocorrelation）</strong> 不为零。问题是：这种相关性能不能被一个简洁的数学公式捕捉到，然后用这个公式来做预测？</p>
+
+<p>这个思维跳跃的答案是<strong>线性时间序列模型</strong>。其逻辑链如下：</p>
+
+<pre class="code-block"><code>观测数据 → 计算ACF发现自相关 → 假设数据由一个"生成机制"驱动
+→ 用AR/MA/ARMA模型逼近这个机制 → 估计参数 → 检验 → 预测</code></pre>
+
+<p>整章的推进逻辑是：先用最一般的<strong>Wold分解定理</strong>告诉你"任何平稳序列都可以写成无穷阶MA"，然后引入<strong>有限阶ARMA模型</strong>作为实用的近似工具，再讨论如何选择阶数（AIC/BIC）、如何估计参数（MLE）、如何检验模型是否合适（残差诊断），最后用建好的模型做预测。</p>
+
+<h3>0.3 三类模型的直觉区分</h3>
+
+<p>用三个比喻来理解 AR、MA、ARMA 的核心区别：</p>
+
+<ul><li><strong>AR（自回归）模型</strong>：像一个有惯性的人。今天的位置 = 昨天位置的某个比例 + 今天的随机推动力。经济含义是"记忆效应"——过去的值直接影响现在。例子：动量效应中的股价收益率。</li><li><strong>MA（滑动平均）模型</strong>：像一个有缓冲的人。今天的值 = 今天的冲击 + 昨天冲击的残留影响。经济含义是"冲击传播"——外部冲击不会立刻消失，而是会滞后一两期。例子：突发新闻对股价的影响不会在当天完全消化。</li><li><strong>ARMA 模型</strong>：既有惯性又有缓冲。节俭原则（Parsimony Principle）告诉我们：用 2 个参数（一个 AR、一个 MA）就能等价于一个无穷阶的纯 AR 或纯 MA 模型。</li></ul>
+
+<h3>0.4 全章知识图谱与考试题型映射</h3>
+
+<table class="md-table"><thead><tr><th>知识点模块</th><th>对应章节</th><th>考试题型</th><th>★级</th></tr></thead><tbody><tr><td>Wold分解、线性过程定义</td><td>§1</td><td>简答（概念题）</td><td>★★</td></tr><tr><td>AR(1)均值、方差、ACF推导</td><td>§2</td><td>简答（计算题）</td><td>★★★</td></tr><tr><td>AR(2)平稳性条件</td><td>§2</td><td>判断/简答</td><td>★★★</td></tr><tr><td>MA(1)可逆性推导</td><td>§3</td><td><strong>证明题第1大题</strong></td><td>★★★</td></tr><tr><td>MA(2)均值/方差/自协方差/ACF</td><td>§3</td><td><strong>简答题第1题</strong></td><td>★★★</td></tr><tr><td>MA(1)似然函数构造</td><td>§3, §8</td><td><strong>证明题第1大题</strong></td><td>★★★</td></tr><tr><td>ARMA(1,1)性质</td><td>§4</td><td>简答</td><td>★★★</td></tr><tr><td>AIC/BIC公式与比较</td><td>§5</td><td><strong>判断题第1题</strong></td><td>★★★</td></tr><tr><td>Box-Jenkins四步法</td><td>§6</td><td>简答</td><td>★★</td></tr><tr><td>预测公式与预测区间</td><td>§7</td><td>简答</td><td>★★</td></tr><tr><td>MLE原理与数值优化</td><td>§8</td><td><strong>证明题</strong></td><td>★★★</td></tr><tr><td>CPI案例分析</td><td>§9</td><td>材料分析题</td><td>★★</td></tr></tbody></table>
+
+<hr>
+
+<hr>
+
+<a id="sec1"></a>
+<h2>§1 线性时间序列过程与 Wold 分解</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：什么样的时间序列可以用线性模型刻画？</li><li><strong>线性过程</strong>：$r_t = \mu + \sum_{i=0}^{\infty} \psi_i a_{t-i}$，$\psi_0 = 1$，$a_t$ 为白噪声</li><li><strong>Wold 分解定理</strong>：任何协方差平稳过程都可以唯一分解为确定性成分 + 随机成分（无穷阶 MA 表示）</li><li><strong>意义</strong>：为 ARMA 建模提供了理论基础——用有限阶 ARMA 逼近无穷阶 MA</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>1.1 什么是"线性过程"——从白噪声到可预测结构</h3>
+
+<p>设想你有一枚硬币，每次抛掷结果是完全独立的——今天抛正面跟昨天抛什么没有任何关系。这种"无记忆"的序列在时间序列分析中称为<strong>白噪声（White Noise）</strong>，记作 $a_t \sim WN(0, \sigma_a^2)$。白噪声的三个条件是：</p>
+
+<ol><li>均值为常数：$E(a_t) = 0$；</li><li>方差为常数：$Var(a_t) = \sigma_a^2$；</li><li>自协方差为零：$Cov(a_t, a_{t-s}) = 0$（当 $s \neq 0$）。</li></ol>
+
+<p>白噪声本身是不可预测的——因为今天的信息和昨天完全无关。但如果我们把白噪声音量做"加权平均"——把今天、昨天、前天……的冲击按不同权重叠加起来——就得到了有结构的序列。这就是<strong>线性过程</strong>的定义：</p>
+
+<div class="math-p">$$r_t = \mu + \sum_{i=0}^{\infty} \psi_i a_{t-i}, \quad \psi_0 = 1 \tag{1.1}$$</div>
+
+<p>这里的直觉是：$r_t$ 的当前值 = 一个长期均值 $\mu$ + 当期冲击（$\psi_0 a_t$）+ 往期冲击的加权和。$\psi_i$ 可以理解为"第 $i$ 期前的冲击对今天还有多少残留影响"。</p>
+
+<h3>1.2 线性过程的均值与方差推导</h3>
+
+<p>对式 (1.1) 两边取期望：</p>
+
+<div class="math-p">$$E(r_t) = \mu + \sum_{i=0}^{\infty} \psi_i E(a_{t-i}) = \mu + \sum_{i=0}^{\infty} \psi_i \cdot 0 = \mu \tag{1.2}$$</div>
+
+<p>均值为常数 $\mu$——第一项平稳性要求满足。</p>
+
+<p>方差的计算利用了白噪声"不同期冲击互不相关"的性质（$Cov(a_t, a_s) = 0$ 当 $t \neq s$）。交叉项期望全部为零：</p>
+
+<div class="math-p">$$ \begin{aligned} Var(r_t) &= E[(r_t - \mu)^2] = E\left[\left(\sum_{i=0}^{\infty} \psi_i a_{t-i}\right)^2\right] \\ &= E\left[\sum_{i=0}^{\infty} \psi_i^2 a_{t-i}^2 + 2\sum_{i<j} \psi_i \psi_j a_{t-i} a_{t-j}\right] \\ &= \sum_{i=0}^{\infty} \psi_i^2 E(a_{t-i}^2) + 2\sum_{i<j} \psi_i \psi_j E(a_{t-i} a_{t-j}) \\ &= \sum_{i=0}^{\infty} \psi_i^2 \sigma_a^2 + 0 = \sigma_a^2 \sum_{i=0}^{\infty} \psi_i^2 \tag{1.3} \end{aligned} $$</div>
+
+<p>方差要有限，必须要求 $\sum_{i=0}^{\infty} \psi_i^2 < \infty$——这称为<strong>平方可和性条件</strong>，是协方差平稳的必要条件。换言之，冲击的影响必须随时间衰减得足够快，远期的冲击不能对今天还有巨大影响。</p>
+
+<h3>1.3 Wold 分解定理（直觉版本）</h3>
+
+<p>Wold（1938）证明了一个深刻的结果：<strong>任何零均值协方差平稳过程都可以唯一地分解为两部分之和</strong>：</p>
+
+<div class="math-p">$$Y_t = \sum_{j=0}^{\infty} \psi_j \epsilon_{t-j} + \kappa_t \tag{1.4}$$</div>
+
+<p>其中：</p>
+<ul><li>$\sum \psi_j \epsilon_{t-j}$ 是<strong>随机成分</strong>（无穷阶 MA 表示），$\epsilon_t$ 是基于 $Y$ 的过去值做线性预测时的预测误差（即"不可预测的部分"），$\psi_0 = 1$；</li><li>$\kappa_t$ 是<strong>确定性成分</strong>，可以通过 $Y$ 的历史值的线性函数完全精确预测。</li></ul>
+
+<p>这个定理的<strong>经济意义</strong>是什么？它告诉我们：任何一个平稳的金融时间序列（无论是股价收益率还是利率），其随机波动部分本质上都可以写成一个无穷阶的 MA 过程。这意味着：</p>
+<ul><li>用有限阶的 ARMA 模型来近似，在理论上是合法的——我们只是用有理函数 $\theta(L)/\phi(L)$ 去逼近无穷阶的 $\psi(L)$ 多项式；</li><li>剩下的问题仅仅是"多高的阶数够用"——这引出了后面的 AIC/BIC 定阶问题。</li></ul>
+
+<h3>1.4 从 Wold 分解到 ARMA：为什么有限阶就够了？</h3>
+
+<p>虽然 Wold 分解涉及无穷多个参数 $\psi_1, \psi_2, \ldots$，实践中无法直接估计。但一个关键假设拯救了我们：</p>
+
+<div class="math-p">$$\sum_{j=0}^{\infty} \psi_j L^j = \frac{\theta(L)}{\varphi(L)} = \frac{1 + \theta_1 L + \cdots + \theta_q L^q}{1 - \phi_1 L - \cdots - \phi_p L^p} \tag{1.5}$$</div>
+
+<p>这个假设的经济直觉是：虽然理论上冲击的影响是无穷期的，但这些影响遵循一个<strong>简单的衰减模式</strong>——就像复利公式一样，可以用少数几个参数精确刻画。这直接导出了 ARMA(p, q) 模型。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec2"></a>
+<h2>§2 自回归模型（AR）——用自己过去解释自己 ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：今天的 CPI 和昨天、前天的 CPI 有关——如何用一个简洁的方程刻画这种关系？</li><li><strong>AR(1) 模型</strong>：$r_t = \phi_0 + \phi_1 r_{t-1} + a_t$</li><li><strong>平稳性条件</strong>：$|\phi_1| < 1$（特征根在单位圆外）</li><li><strong>统计性质</strong>：$E(r_t) = \phi_0/(1-\phi_1)$，$Var(r_t) = \sigma_a^2/(1-\phi_1^2)$</li><li><strong>ACF</strong>：$\rho_k = \phi_1^k$（指数衰减，拖尾）；<strong>PACF</strong>：1 阶后截尾</li><li><strong>AR(2)</strong>：平稳需满足三个条件，ACF 呈阻尼正弦波</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>2.1 AR(1) 的直觉：今天的 CPI 和昨天的 CPI</h3>
+
+<p>想象你站在自动扶梯上——你今天的位置大约等于昨天位置的某个比例（如果 $\phi_1$ 接近 1，说明"惯性很强"），再加上一个随机扰动（有人推了你一把）。这就是 AR(1) 模型的画面：</p>
+
+<div class="math-p">$$r_t = \phi_0 + \phi_1 r_{t-1} + a_t, \quad a_t \sim WN(0, \sigma_a^2) \tag{2.1}$$</div>
+
+<p>其中 $\phi_0$ 像"扶梯的匀速移动"（如果 $\phi_1 < 1$，序列围绕一个均值波动），$\phi_1$ 是"惯性系数"（越接近 1，昨天的值对今天影响越大），$a_t$ 是"随机推动力"。</p>
+
+<h3>2.2 AR(1) 平稳性条件：特征根视角</h3>
+
+<p>AR(1) 什么时候是平稳的？答案藏在<strong>特征方程</strong>中。用滞后算子 $L$（$L r_t = r_{t-1}$）重写 (2.1)：</p>
+
+<div class="math-p">$$(1 - \phi_1 L) r_t = \phi_0 + a_t \tag{2.2}$$</div>
+
+<p>这个式子告诉我们：$r_t$ 等于 $(1 - \phi_1 L)^{-1}(\phi_0 + a_t)$。关键在于 $(1 - \phi_1 L)^{-1}$ 能否展开成一个收敛的无穷级数：</p>
+
+<div class="math-p">$$(1 - \phi_1 L)^{-1} = 1 + \phi_1 L + \phi_1^2 L^2 + \phi_1^3 L^3 + \cdots \tag{2.3}$$</div>
+
+<p>这个级数收敛的充要条件是 $|\phi_1| < 1$。用特征方程的语言：**特征方程 $1 - \phi_1 z = 0$ 的根 $z = 1/\phi_1$ 必须落在单位圆之外**（即 $|z| > 1$），这等价于 $|\phi_1| < 1$。</p>
+
+<blockquote><strong>考试要点</strong>：判断 AR(1) 是否平稳，只需检查 $|\phi_1| < 1$。若 $\phi_1 = 1$，则为随机游走（非平稳）；若 $|\phi_1| > 1$，则为爆炸过程（不现实）。</blockquote>
+
+<h3>2.3 AR(1) 均值推导（完整不跳步）</h3>
+
+<p>假设平稳性成立（$|\phi_1| < 1$），对 (2.1) 取无条件期望：</p>
+
+<div class="math-p">$$ \begin{aligned} E(r_t) &= E(\phi_0 + \phi_1 r_{t-1} + a_t) \\ &= \phi_0 + \phi_1 E(r_{t-1}) + E(a_t) \quad \text{（期望的线性性）} \\ &= \phi_0 + \phi_1 E(r_t) + 0 \quad \text{（平稳性 $\Rightarrow$ $E(r_t) = E(r_{t-1})$，且 $E(a_t)=0$）} \end{aligned} $$</div>
+
+<p>移项得：</p>
+
+<div class="math-p">$$E(r_t) - \phi_1 E(r_t) = \phi_0 \quad \Rightarrow \quad E(r_t) = \frac{\phi_0}{1 - \phi_1} \tag{2.4}$$</div>
+
+<p><strong>经济含义</strong>：如果 $\phi_1 = 0.8$，$\phi_0 = 0.2$，那么 $E(r_t) = 0.2/(1-0.8) = 1.0$——序列围绕 1.0 上下波动。这个均值完全由 $\phi_0$（"漂移项"）和 $\phi_1$（"惯性强度"）共同决定。特别地，当 $\phi_0 = 0$ 时，均值为 0——序列围绕零波动。</p>
+
+<h3>2.4 AR(1) 方差推导（完整不跳步）</h3>
+
+<p>方差推导的核心技巧是：利用平稳性 $Var(r_t) = Var(r_{t-1})$ 和 $Cov(r_{t-1}, a_t) = 0$（因为 $a_t$ 是"新信息"，与过去值无关）。</p>
+
+<p>对 (2.1) 取方差。先将 (2.1) 写成离差形式：$r_t - \mu = \phi_1(r_{t-1} - \mu) + a_t$，其中 $\mu = \phi_0/(1-\phi_1)$。则：</p>
+
+<div class="math-p">$$ \begin{aligned} Var(r_t) &= Var(\phi_1 r_{t-1} + a_t) \\ &= \phi_1^2 Var(r_{t-1}) + Var(a_t) + 2\phi_1 \underbrace{Cov(r_{t-1}, a_t)}_{=0} \\ &= \phi_1^2 Var(r_t) + \sigma_a^2 \quad \text{（平稳性：$Var(r_t) = Var(r_{t-1})$）} \end{aligned} $$</div>
+
+<p>移项：</p>
+
+<div class="math-p">$$Var(r_t) - \phi_1^2 Var(r_t) = \sigma_a^2 \quad \Rightarrow \quad Var(r_t) = \frac{\sigma_a^2}{1 - \phi_1^2} \tag{2.5}$$</div>
+
+<p><strong>经济含义</strong>：$Var(r_t) = \sigma_a^2/(1-\phi_1^2)$ 告诉我们三件事：</p>
+<ol><li>当 $|\phi_1| \to 1$（高度持久），方差 $\to \infty$——序列变得非常"wild"。这解释了为什么随机游走（$\phi_1 = 1$）的方差随时间发散；</li><li>当 $\phi_1 \to 0$，方差 $\to \sigma_a^2$——序列退化为白噪声加常数；</li><li>方差由两部分来源：冲击本身的方差 $\sigma_a^2$，和惯性放大效应 $1/(1-\phi_1^2)$。</li></ol>
+
+<h3>2.5 AR(1) 的 ACF 推导</h3>
+
+<p>自协方差 $\gamma_k = Cov(r_t, r_{t-k})$。用离差形式 $r_t - \mu = \phi_1(r_{t-1} - \mu) + a_t$，两边同乘 $(r_{t-k} - \mu)$ 取期望：</p>
+
+<div class="math-p">对 $k \geq 1$： $$ \begin{aligned} \gamma_k &= E[(r_t - \mu)(r_{t-k} - \mu)] \\ &= E[(\phi_1(r_{t-1} - \mu) + a_t)(r_{t-k} - \mu)] \\ &= \phi_1 E[(r_{t-1} - \mu)(r_{t-k} - \mu)] + E[a_t(r_{t-k} - \mu)] \\ &= \phi_1 \gamma_{k-1} + 0 \quad (k \geq 1, a_t \text{ 与过去值无关}) \end{aligned} $$</div>
+
+<div class="math-p">这就是著名的 <strong>Yule-Walker 方程</strong>（AR(1)版本）： $$\gamma_k = \phi_1 \gamma_{k-1}, \quad k \geq 1 \tag{2.6}$$</div>
+
+<div class="math-p">递归代入，$\gamma_k = \phi_1^k \gamma_0$。标准化得自相关系数： $$\rho_k = \frac{\gamma_k}{\gamma_0} = \phi_1^k, \quad k \geq 0 \tag{2.7}$$</div>
+
+<p><strong>ACF 特征</strong>：$\rho_k = \phi_1^k$ 呈几何衰减（指数衰减），永不为零——称为<strong>"拖尾"</strong>。这是 AR 过程的标志性特征。</p>
+
+<h3>2.6 AR(2) 的平稳性条件</h3>
+
+<p>AR(2) 模型：</p>
+
+<div class="math-p">$$r_t = \phi_0 + \phi_1 r_{t-1} + \phi_2 r_{t-2} + a_t \tag{2.8}$$</div>
+
+<p>特征方程为 $1 - \phi_1 z - \phi_2 z^2 = 0$。设两根为 $z_1, z_2$，平稳要求 $|z_1| > 1$ 且 $|z_2| > 1$（两根均在单位圆外）。这等价于以下<strong>三个不等式</strong>：</p>
+
+<div class="math-p">$$ \begin{cases} \phi_1 + \phi_2 < 1 \\ \phi_2 - \phi_1 < 1 \\ |\phi_2| < 1 \end{cases} \tag{2.9} $$</div>
+
+<p><strong>记忆技巧</strong>：这三个条件画在 $(\phi_1, \phi_2)$ 平面上给出一个三角形区域（平稳三角形）。三角形顶点为 $(2,-1)$、$(-2,-1)$、$(0,1)$。</p>
+
+<p>AR(2) 的 ACF 更丰富：不再是简单的指数衰减，而是<strong>阻尼正弦波</strong>（damped sine wave）——可能上下振荡后收敛。</p>
+
+<h3>2.7 AR(p) 的 Yule-Walker 方程</h3>
+
+<p>对于一般的 AR(p)：$r_t = \phi_0 + \sum_{i=1}^p \phi_i r_{t-i} + a_t$，Yule-Walker 方程组为：</p>
+
+<div class="math-p">$$ \begin{pmatrix} \gamma_0 & \gamma_1 & \cdots & \gamma_{p-1} \\ \gamma_1 & \gamma_0 & \cdots & \gamma_{p-2} \\ \vdots & \vdots & \ddots & \vdots \\ \gamma_{p-1} & \gamma_{p-2} & \cdots & \gamma_0 \end{pmatrix} \begin{pmatrix} \phi_1 \\ \phi_2 \\ \vdots \\ \phi_p \end{pmatrix} = \begin{pmatrix} \gamma_1 \\ \gamma_2 \\ \vdots \\ \gamma_p \end{pmatrix} \tag{2.10} $$</div>
+
+<p>这个方程组有两个用途：(1) 已知 $\phi$ 算 ACF（理论用途）；(2) 用样本自协方差 $\hat{\gamma}_k$ 替换 $\gamma_k$，解出 $\hat{\phi}$（矩估计 —— Yule-Walker 估计）。</p>
+
+<h3>2.8 Stata 实操：AR(1) 和 AR(2) 估计</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* AR(1) 和 AR(2) 模型估计
+* ============================================================
+clear all
+set seed 20240625
+
+* --- 模拟 AR(1) 数据 ---
+set obs 200
+gen t = _n
+tsset t
+
+* 生成 AR(1): y_t = 0.5 + 0.7*y_{t-1} + e_t, e_t ~ N(0,1)
+gen e = rnormal(0, 1)
+gen y = .
+replace y = 0.5 + 0.7*L.y + e if t &gt;= 2
+replace y = 0.5/(1-0.7) + sqrt(1/(1-0.49))*rnormal() if t == 1
+
+* --- 绘制时序图和 ACF/PACF ---
+tsline y, title("AR(1) with phi1=0.7")
+ac y, lags(20) title("ACF of AR(1)")
+pac y, lags(20) title("PACF of AR(1)")
+
+* --- 估计 AR(1) ---
+arima y, ar(1)
+
+* --- 估计 AR(2) ---
+arima y, ar(1/2)
+
+* --- 比较：用信息准则判断 ---
+* 注意：arima 默认使用 MLE，报告 AIC 和 BIC
+estimates store ar1
+arima y, ar(1/2)
+estimates store ar2
+estimates stats ar1 ar2</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec3"></a>
+<h2>§3 滑动平均模型（MA）——用过去冲击解释现在 ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷证明题第1大题：MA(1)可逆性+似然函数；简答题第1题：MA(2)计算）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：有时候今天的值不直接取决于昨天的值，而是取决于昨天的"意外"（冲击）。比如，今天股价的波动取决于昨天的"突发新闻"。</li><li><strong>MA(1) 模型</strong>：$y_t = \mu + \varepsilon_t + \theta \varepsilon_{t-1}$，$\varepsilon_t \sim WN(0, \sigma^2)$</li><li><strong>统计性质</strong>：$E(y_t) = \mu$，$Var(y_t) = (1+\theta^2)\sigma^2$，$\gamma_1 = \theta\sigma^2$，$\gamma_k = 0\ (k>1)$</li><li><strong>ACF</strong>：1 阶后截尾（MA 的标志性特征）；<strong>PACF</strong>：拖尾</li><li><strong>可逆性（Invertibility）</strong>：$|\theta| < 1$，使 MA(1) 可表示为 AR(∞)</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>3.1 MA(1) 的直觉：新闻的滞后效应</h3>
+
+<p>想象一家公司昨天发布了远超预期的财报（一个"正向冲击"）。今天的股价当然会涨——但问题是：这个冲击会持续影响明天、后天吗？还是影响仅限于当天？</p>
+
+<p>MA(1) 模型给出了一个特别的答案：<strong>冲击只传递一期</strong>。今天的值取决于今天的"新意外"和昨天的"旧意外"的加权：</p>
+
+<div class="math-p">$$y_t = \mu + \varepsilon_t + \theta \varepsilon_{t-1}, \quad \varepsilon_t \sim WN(0, \sigma^2) \tag{3.1}$$</div>
+
+<p>其中 $\varepsilon_t$ 是今天的冲击（"新闻"），$\varepsilon_{t-1}$ 是昨天的冲击（"旧闻"），$\theta$ 衡量旧闻对今天还有多大的残留影响。</p>
+
+<p><strong>MA 与 AR 的本质区别</strong>：AR(1) 中 $y_t$ 直接依赖于 $y_{t-1}$（可观测），而 MA(1) 中 $y_t$ 依赖于 $\varepsilon_{t-1}$（不可观测）。这个"不可观测性"是 MA 模型估计比 AR 困难的根源——你不能直接用 OLS 回归，因为 $\varepsilon_{t-1}$ 数据不存在！</p>
+
+<h3>3.2 MA(1) 的统计性质</h3>
+
+<div class="math-p"><strong>均值</strong>：$$E(y_t) = E(\mu + \varepsilon_t + \theta \varepsilon_{t-1}) = \mu + 0 + 0 = \mu \tag{3.2}$$</div>
+
+<div class="math-p"><strong>方差</strong>：利用白噪声不同期不相关的性质： $$Var(y_t) = Var(\varepsilon_t) + \theta^2 Var(\varepsilon_{t-1}) = \sigma^2 + \theta^2 \sigma^2 = (1 + \theta^2)\sigma^2 \tag{3.3}$$</div>
+
+<div class="math-p"><strong>一阶自协方差</strong>（$\gamma_1$）：$y_t$ 和 $y_{t-1}$ 共享 $\varepsilon_{t-1}$ 这个冲击： $$ \begin{aligned} \gamma_1 &= Cov(y_t, y_{t-1}) = Cov(\varepsilon_t + \theta\varepsilon_{t-1}, \varepsilon_{t-1} + \theta\varepsilon_{t-2}) \\ &= Cov(\theta\varepsilon_{t-1}, \varepsilon_{t-1}) \quad (\text{其他组合不相关}) \\ &= \theta \sigma^2 \tag{3.4} \end{aligned} $$</div>
+
+<p><strong>高阶自协方差</strong>（$k \geq 2$）：$y_t$ 和 $y_{t-k}$ 没有共享的冲击项，所以 $\gamma_k = 0$。</p>
+
+<div class="math-p"><strong>ACF</strong>：标准化得： $$\rho_1 = \frac{\theta}{1+\theta^2}, \quad \rho_k = 0 \ (k \geq 2) \tag{3.5}$$</div>
+
+<p><strong>ACF 一阶后截尾</strong>——这是 MA(1)（也适用于一般 MA(q)，$q$ 阶后截尾）的标志性特征，与 AR 的"拖尾"形成鲜明对照。</p>
+
+<h3>3.3 MA(2) 的均值、方差、自协方差与 ACF（考试计算题重点！）</h3>
+
+<p>MA(2) 模型：$y_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \theta_2 \varepsilon_{t-2}$</p>
+
+<div class="math-p"><strong>均值</strong>：$$E(y_t) = \mu \tag{3.6}$$</div>
+
+<div class="math-p">**方差（$\gamma_0$）**：展开 $y_t - \mu$ 的平方取期望，利用 $\varepsilon$ 各期互不相关： $$ \begin{aligned} \gamma_0 &= E[(\varepsilon_t + \theta_1\varepsilon_{t-1} + \theta_2\varepsilon_{t-2})^2] \\ &= E[\varepsilon_t^2] + \theta_1^2 E[\varepsilon_{t-1}^2] + \theta_2^2 E[\varepsilon_{t-2}^2] + \text{交叉项}(=0)\\ &= (1 + \theta_1^2 + \theta_2^2)\sigma^2 \tag{3.7} \end{aligned} $$</div>
+
+<div class="math-p">**一阶自协方差（$\gamma_1$）**：$y_t$ 与 $y_{t-1}$ 共享 $\varepsilon_{t-1}$（通过 $\theta_1\varepsilon_{t-1}$ 和 $\varepsilon_{t-1}$）以及 $\varepsilon_{t-2}$ 的一个匹配： $$ \begin{aligned} \gamma_1 &= E[(\varepsilon_t + \theta_1\varepsilon_{t-1} + \theta_2\varepsilon_{t-2})(\varepsilon_{t-1} + \theta_1\varepsilon_{t-2} + \theta_2\varepsilon_{t-3})] \\ &= \theta_1 E[\varepsilon_{t-1}^2] + \theta_1\theta_2 E[\varepsilon_{t-2}^2] \\ &= (\theta_1 + \theta_1\theta_2)\sigma^2 \tag{3.8} \end{aligned} $$</div>
+
+<div class="math-p">**二阶自协方差（$\gamma_2$）**：$y_t$ 与 $y_{t-2}$ 仅共享 $\varepsilon_{t-2}$： $$\gamma_2 = E[\theta_2\varepsilon_{t-2} \cdot \varepsilon_{t-2}] = \theta_2 \sigma^2 \tag{3.9}$$</div>
+
+<p>**$k > 2$ 时**：$\gamma_k = 0$（MA(2) 在二阶后截尾）。</p>
+
+<div class="math-p"><strong>自相关系数（ACF）</strong>： $$\rho_1 = \frac{\gamma_1}{\gamma_0} = \frac{\theta_1 + \theta_1\theta_2}{1 + \theta_1^2 + \theta_2^2}, \quad \rho_2 = \frac{\theta_2}{1 + \theta_1^2 + \theta_2^2}, \quad \rho_k = 0 \ (k \geq 3) \tag{3.10}$$</div>
+
+<h3>3.4 MA(1) 可逆性条件推导（考试证明题重点！）</h3>
+
+<p><strong>为什么需要可逆性</strong>？从经济直觉来说，可逆性确保我们可以把不可观测的冲击 $\varepsilon_t$ 用可观测的数据 $y_t$ 的过去值表示出来。这在预测和估计中至关重要——否则我们甚至不知道 $\varepsilon_{t-1}$ 是什么，就无法写出似然函数。</p>
+
+<p><strong>推导过程</strong>：</p>
+
+<div class="math-p"><strong>第一步</strong>：用滞后算子表示 MA(1)。 $$y_t - \mu = (1 + \theta L)\varepsilon_t \tag{3.11}$$</div>
+
+<div class="math-p"><strong>第二步</strong>：要"反解"出 $\varepsilon_t$，即把 MA(1) 写成 AR($\infty$) 形式，需要将 $(1 + \theta L)^{-1}$ 做级数展开： $$\varepsilon_t = (1 + \theta L)^{-1}(y_t - \mu) = (1 - \theta L + \theta^2 L^2 - \theta^3 L^3 + \cdots)(y_t - \mu) \tag{3.12}$$</div>
+
+<p><strong>第三步</strong>：这个几何级数收敛的充要条件是 $|\theta| < 1$。或者说，特征方程 $1 + \theta z = 0$ 的根 $z = -1/\theta$ 必须在单位圆外：$|z| > 1 \iff |\theta| < 1$。</p>
+
+<div class="math-p"><strong>第四步</strong>：可逆条件下，冲击可以显式表示为： $$\varepsilon_t = (y_t - \mu) - \theta(y_{t-1} - \mu) + \theta^2(y_{t-2} - \mu) - \theta^3(y_{t-3} - \mu) + \cdots \tag{3.13}$$</div>
+
+<p><strong>经济含义</strong>：可逆性 $|\theta| < 1$ 意味着"旧冲击的影响不能超过当期冲击"——如果 $\theta$ 大于 1，那么 $\varepsilon_0 = 0$ 假设的影响会随时间累积放大而非衰减，导致条件似然不可靠。</p>
+
+<h3>3.5 MA(1) 似然函数构造（考试证明题重点！）</h3>
+
+<p><strong>问题的本质</strong>：因为 $\varepsilon_t$ 不可直接观测，我们需要在给定参数 $\theta$ 的条件下，从数据 $\{y_1, \ldots, y_T\}$ 中"回溯"出 $\varepsilon_t$ 序列。</p>
+
+<p><strong>第一步</strong>：假设 $\varepsilon_t \sim i.i.d. N(0, \sigma^2)$。给定 $\varepsilon_{t-1}$ 的值，$y_t$ 的条件分布是：</p>
+
+<div class="math-p">$$y_t | \varepsilon_{t-1} \sim N(\mu + \theta \varepsilon_{t-1}, \sigma^2) \tag{3.14}$$</div>
+
+<div class="math-p"><strong>第二步</strong>：写出条件密度函数： $$f(y_t | \varepsilon_{t-1}; \theta) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left\{-\frac{(y_t - \mu - \theta\varepsilon_{t-1})^2}{2\sigma^2}\right\} \tag{3.15}$$</div>
+
+<p><strong>第三步</strong>：采用<strong>条件 MLE</strong>：假设 $\varepsilon_0 = 0$（样本开始前无冲击）。则：</p>
+
+<ul><li>当 $t=1$：$\varepsilon_0 = 0$，$y_1 | \varepsilon_0 = 0 \sim N(\mu, \sigma^2)$</li><li>由此算出 $\varepsilon_1 = y_1 - \mu - \theta \varepsilon_0 = y_1 - \mu$</li><li>当 $t=2$：利用 $\varepsilon_1$，$y_2 | \varepsilon_1 \sim N(\mu + \theta\varepsilon_1, \sigma^2)$</li><li>依此类推：$\varepsilon_t = y_t - \mu - \theta\varepsilon_{t-1}$</li></ul>
+
+<div class="math-p"><strong>第四步</strong>：联合条件密度（连乘）： $$f(y_1, \ldots, y_T | \varepsilon_0 = 0; \theta) = \prod_{t=1}^{T} f(y_t | \varepsilon_{t-1}; \theta) \tag{3.16}$$</div>
+
+<div class="math-p"><strong>第五步</strong>：取对数得对数似然函数： $$\ln L(\theta) = -\frac{T}{2}\ln(2\pi) - \frac{T}{2}\ln(\sigma^2) - \sum_{t=1}^{T} \frac{(y_t - \mu - \theta\varepsilon_{t-1})^2}{2\sigma^2} \tag{3.17}$$</div>
+
+<div class="math-p"><strong>关键观察</strong>：$\varepsilon_{t-1}$ 本身通过 $\varepsilon_{t-1} = y_{t-1} - \mu - \theta\varepsilon_{t-2}$ 递归地依赖于 $\theta$。因此： $$\frac{\partial \varepsilon_t}{\partial \theta} = -\varepsilon_{t-1} - \theta \frac{\partial \varepsilon_{t-1}}{\partial \theta} \tag{3.18}$$</div>
+
+<div class="math-p">这是一个<strong>递归微分方程</strong>，无法将 $\theta$ 显式解出。对 $\ln L$ 求关于 $\theta$ 的偏导： $$\frac{\partial \ln L}{\partial \theta} = \frac{1}{\sigma^2} \sum_{t=1}^{T} \varepsilon_t \frac{\partial \varepsilon_t}{\partial \theta} = 0 \tag{3.19}$$</div>
+
+<p>其中 $\partial \varepsilon_t / \partial \theta$ 是递归定义的——因此<strong>一阶条件没有解析解</strong>，必须使用数值优化算法（如 Gauss-Newton、BFGS）。</p>
+
+<blockquote><strong>考试要点</strong>：这正是证明题要求你解释的核心——"为什么 MA 模型的 MLE 没有解析解？"因为冲击 $\varepsilon_t$ 对参数 $\theta$ 的偏导数是递归的，一阶条件 $\partial \ln L / \partial \theta = 0$ 无法将 $\theta$ 显式分离出来。</blockquote>
+
+<h3>3.6 Stata 实操：MA(1) 和 MA(2) 估计</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* MA(1) 和 MA(2) 模型估计
+* ============================================================
+clear all
+set seed 20240625
+set obs 200
+gen t = _n
+tsset t
+
+* --- 模拟 MA(2) 数据: y_t = 1 + e_t + 0.6*e_{t-1} + 0.3*e_{t-2} ---
+gen e = rnormal(0, 1)
+gen y = 1 + e + 0.6*L.e + 0.3*L2.e
+replace y = 1 + e + 0.6*L.e if t == 2  // 处理缺失 L2
+replace y = 1 + e if t == 1              // 处理缺失 L 和 L2
+
+* --- 绘制 ACF 和 PACF ---
+ac y, lags(20) title("ACF of MA(2) — cuts off after lag 2")
+pac y, lags(20) title("PACF of MA(2) — tails off")
+
+* --- 估计 MA(1) ---
+arima y, ma(1)
+
+* --- 估计 MA(2) ---
+arima y, ma(1/2)
+
+* --- 提取残差进行白噪声检验 ---
+predict res_ma2, resid
+wntestq res_ma2, lags(10)   // Ljung-Box Q 检验</code></pre>
+
+<h3>3.7 MA(1) 可逆性条件的 Stata 验证</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* 验证可逆性条件 |theta| &lt; 1
+* ============================================================
+clear all
+set seed 20240625
+set obs 500
+gen t = _n
+tsset t
+
+* --- 情况 1: 可逆 (theta = 0.5) ---
+gen e1 = rnormal(0, 1)
+gen y_inv = e1 + 0.5*L.e1
+
+* --- 情况 2: 不可逆 (theta = 2.0) ---
+gen e2 = rnormal(0, 1)
+gen y_noninv = e2 + 2.0*L.e2
+
+* --- 估计可逆的 MA(1) ---
+arima y_inv, ma(1)
+
+* --- 估计不可逆的 MA(1)（Stata 会尝试并可能收敛到 1/theta = 0.5）---
+arima y_noninv, ma(1)
+* 注意：如果 |theta_hat| &gt; 1，应以 1/theta_hat 作为初值重新估计</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec4"></a>
+<h2>§4 自回归滑动平均模型（ARMA）——节俭原则的最优解</h2>
+
+<p><strong>重要性</strong>：★★★ 核心</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：如果 ACF 和 PACF 都拖尾怎么办？需要同时用 AR 和 MA 来刻画——这就是 ARMA。</li><li><strong>ARMA(1,1)</strong>：$r_t = \phi_0 + \phi_1 r_{t-1} + a_t + \theta_1 a_{t-1}$</li><li><strong>节俭原则（Parsimony）</strong>：用最少的参数刻画最丰富的动态——ARMA(1,1) 仅 2 个参数就能等价于一个无穷阶 AR 或 MA</li><li><strong>ARMA 的 ACF/PACF</strong>：均拖尾（无明显截尾）</li><li><strong>地位</strong>：Box-Jenkins 方法论的核心模型</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>4.1 ARMA(1,1) 的直觉：惯性 + 缓冲</h3>
+
+<p>当 ACF 和 PACF 都拖尾时，纯 AR 或纯 MA 都无法简洁地描述数据。ARMA 同时引入"自己过去的值"（AR 部分）和"过去冲击"（MA 部分）：</p>
+
+<div class="math-p">$$r_t = \phi_0 + \phi_1 r_{t-1} + \varepsilon_t + \theta_1 \varepsilon_{t-1} \tag{4.1}$$</div>
+
+<p>仅两个动态参数（$\phi_1$ 和 $\theta_1$），就能生成丰富的 ACF 模式——比纯 AR(1) 或纯 MA(1) 灵活得多。</p>
+
+<h3>4.2 节俭原则（Parsimony）——为什么要"节约"参数？</h3>
+
+<p>节俭原则由 Box 和 Jenkins 强调：<strong>在拟合效果相近的多个模型中，选择参数最少的那个</strong>。原因有三：</p>
+
+<ol><li><strong>估计精度</strong>：每个参数都需要从有限的样本信息中估计，参数越多，单个参数的估计方差越大；</li><li><strong>预测表现</strong>：过参数化模型虽然样本内拟合好，但样本外预测往往更差（过拟合）；</li><li><strong>Wold 分解的启示</strong>：任何平稳序列理论上都可以用 ARMA(1,1) 逼近——两个参数就能取代无穷阶的纯 AR 或纯 MA。</li></ol>
+
+<h3>4.3 ARMA(1,1) 的平稳性与可逆性——"各管各的"</h3>
+
+<p>ARMA 模型的一个优雅性质是<strong>平稳性和可逆性可以分开判断</strong>：</p>
+
+<ul><li><strong>平稳性</strong>只取决于 AR 部分：特征方程 $1 - \phi_1 z = 0$ 的根在单位圆外 $\iff |\phi_1| < 1$；</li><li><strong>可逆性</strong>只取决于 MA 部分：特征方程 $1 + \theta_1 z = 0$ 的根在单位圆外 $\iff |\theta_1| < 1$。</li></ul>
+
+<p>换言之，你可以有一个平稳但不可逆的 ARMA，也可以有一个可逆但非平稳的 ARMA——两个条件互不干扰。</p>
+
+<h3>4.4 ARMA(1,1) 的均值推导</h3>
+
+<div class="math-p">平稳条件下（$|\phi_1| < 1$），对 (4.1) 取期望： $$E(r_t) = \phi_0 + \phi_1 E(r_{t-1}) + E(\varepsilon_t) + \theta_1 E(\varepsilon_{t-1}) = \phi_0 + \phi_1 E(r_t)$$</div>
+
+<div class="math-p">移项得： $$E(r_t) = \frac{\phi_0}{1 - \phi_1} \tag{4.2}$$</div>
+
+<p>注意：均值仅由 AR 部分决定，MA 部分不影响无条件均值——因为 $\varepsilon_t$ 均值为零。</p>
+
+<h3>4.5 ARMA(1,1) 的方差推导</h3>
+
+<p>用 MA($\infty$) 表示来推导更简洁。将 ARMA(1,1) 写为：</p>
+
+<div class="math-p">$$(1 - \phi_1 L)(r_t - \mu) = (1 + \theta_1 L)\varepsilon_t$$</div>
+
+<div class="math-p">$$\Rightarrow r_t - \mu = \frac{1 + \theta_1 L}{1 - \phi_1 L}\varepsilon_t = (1 + (\phi_1 + \theta_1)L + \phi_1(\phi_1 + \theta_1)L^2 + \cdots)\varepsilon_t$$</div>
+
+<div class="math-p">设 $\psi_0 = 1, \psi_1 = \phi_1 + \theta_1, \psi_j = \phi_1^{j-1}(\phi_1 + \theta_1)$ 对 $j \geq 1$，则： $$Var(r_t) = \sigma^2 \sum_{j=0}^{\infty} \psi_j^2 = \sigma^2 \left[1 + \frac{(\phi_1 + \theta_1)^2}{1 - \phi_1^2}\right] \tag{4.3}$$</div>
+
+<h3>4.6 Stata 实操：ARMA(1,1) 估计</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* ARMA(1,1) 模型估计
+* ============================================================
+clear all
+set seed 20240625
+set obs 300
+gen t = _n
+tsset t
+
+* --- 模拟 ARMA(1,1): y_t = 0.5*y_{t-1} + e_t + 0.3*e_{t-1} ---
+gen e = rnormal(0, 1)
+gen y = .
+replace y = 0.5*L.y + e + 0.3*L.e if t &gt;= 2
+replace y = e if t == 1
+
+* --- 绘制 ACF 和 PACF（均拖尾，这是 ARMA 的标志）---
+ac y, lags(20)
+pac y, lags(20)
+
+* --- 估计 ARMA(1,1) ---
+arima y, ar(1) ma(1)
+
+* --- 尝试多个 ARMA 组合，用 BIC 选最优 ---
+foreach p of numlist 0/2 {
+    foreach q of numlist 0/2 {
+        if `p' == 0 &amp; `q' == 0 continue
+        capture noisily arima y, ar(1/`p') ma(1/`q')
+        if _rc == 0 {
+            estimates store arma`p'`q'
+        }
+    }
+}
+estimates stats arma*</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec5"></a>
+<h2>§5 模型定阶：AIC 与 BIC ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第1题直接考点）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：AR(p) 中 p 选多大？选小了遗漏动态（欠拟合），选大了浪费自由度（过拟合）。</li><li><strong>信息准则的本质</strong>：拟合优度 + 复杂度惩罚项</li><li><strong>AIC</strong>：$-2\ln L + 2k$，惩罚项为 $2k$</li><li><strong>BIC</strong>：$-2\ln L + \ln(T) \cdot k$，惩罚项为 $\ln(T) \cdot k$</li><li><strong>关键区别</strong>：BIC 惩罚力度更大（当 $T \ge 8$ 时），因此 BIC 倾向于选更精简的模型</li><li><strong>样卷考点</strong>：AIC 和 BIC 会产生不一致的结果（因为惩罚项不同）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>5.1 为什么需要"定阶"？——欠拟合与过拟合的权衡</h3>
+
+<p>选择 AR(p) 的阶数 $p$ 或 MA(q) 的阶数 $q$ 是一个经典的两难问题：</p>
+
+<ul><li>**$p$ 太小（欠拟合）**：遗漏了重要的动态结构，残差中还有未提取的自相关，参数估计有偏且不一致，预测效果差；</li><li>**$p$ 太大（过拟合）**：浪费自由度，参数标准误增大，样本内拟合看似好但样本外预测差，可能是"噪声建模"。</li></ul>
+
+<p>我们需要一个<strong>客观标准</strong>来自动化这个选择——这就是信息准则。</p>
+
+<h3>5.2 信息准则的统一框架</h3>
+
+<p>所有信息准则都可以写成一个统一的形式：</p>
+
+<div class="math-p">$$IC(k) = \ln\left(\frac{SSR(k)}{T}\right) + C_T \cdot \frac{k}{T} \tag{5.1}$$</div>
+
+<div class="math-p">或者等价地用对数似然表示： $$IC(k) = -2\ln L(k) + C_T \cdot k \tag{5.2}$$</div>
+
+<p>其中 $k$ 是模型中参数的个数。第一项衡量<strong>拟合优度</strong>（似然越大/残差平方和越小越好），第二项是<strong>复杂度惩罚</strong>（参数越多罚得越重）。$C_T$ 决定了惩罚的力度。</p>
+
+<h3>5.3 AIC（Akaike Information Criterion）</h3>
+
+<div class="math-p">AIC 由 Akaike (1974) 提出，取 $C_T = 2$： $$AIC = \ln\left(\frac{SSR}{T}\right) + \frac{2k}{T} \tag{5.3}$$ $$AIC = -2\ln L + 2k \tag{5.4}$$</div>
+
+<p><strong>直觉</strong>：每个额外参数"花费"2个单位的惩罚。AIC 的推导基于最小化 Kullback-Leibler 信息距离——选择预测分布与真实分布最接近的模型。</p>
+
+<h3>5.4 BIC（Bayesian Information Criterion）</h3>
+
+<div class="math-p">BIC 由 Schwarz (1978) 提出，取 $C_T = \ln(T)$： $$BIC = \ln\left(\frac{SSR}{T}\right) + \frac{\ln(T) \cdot k}{T} \tag{5.5}$$ $$BIC = -2\ln L + \ln(T) \cdot k \tag{5.6}$$</div>
+
+<p><strong>直觉</strong>：BIC 从贝叶斯模型选择的角度出发，推导中给复杂度一个依赖于样本量的惩罚。当样本量较大时（$T > 7$，即 $\ln(T) > 2$），BIC 对复杂度的惩罚比 AIC 更严厉。</p>
+
+<h3>5.5 AIC vs BIC：五大核心区别（考试重中之重！）</h3>
+
+<p><strong>区别 1 — 惩罚力度</strong>：</p>
+
+<table class="md-table"><thead><tr><th>准则</th><th>惩罚项</th><th>$T=100$ 时</th><th>$T=1000$ 时</th></tr></thead><tbody><tr><td>AIC</td><td>$2k$</td><td>$2k$</td><td>$2k$</td></tr><tr><td>BIC</td><td>$\ln(T) \cdot k$</td><td>$4.61k$</td><td>$6.91k$</td></tr></tbody></table>
+
+<p>当 $T \geq 8$ 时，$\ln(T) > 2$，BIC 惩罚始终大于 AIC。 证明：$\ln(8) = 2.079 > 2$，且 $\ln(T)$ 随 $T$ 单调递增。</p>
+
+<p><strong>区别 2 — 一致性</strong>：</p>
+<ul><li>BIC 是<strong>一致的</strong>（consistent）：当样本量趋向无穷，BIC 以概率 1 选出真实模型（如果真实模型在候选集中）；</li><li>AIC <strong>不是一致的</strong>：即使样本量无穷大，AIC 仍有正概率选出过大的模型。</li></ul>
+
+<p><strong>区别 3 — 最优性角度</strong>：</p>
+<ul><li>AIC 在<strong>预测</strong>角度最优：最小化预测误差（渐近等价于最小化 K-L 距离）；</li><li>BIC 在<strong>模型选择</strong>角度最优：选出真实模型的概率最大。</li></ul>
+
+<p><strong>区别 4 — 可能产生不同选择</strong>：当数据生成过程复杂（真实模型阶数高）或样本量适中时，AIC 和 BIC 常常选择不同阶数的模型——AIC 偏大，BIC 偏小。这在样卷中被明确列为判断题考点。</p>
+
+<p><strong>区别 5 — 非嵌套模型比较</strong>：AIC 和 BIC 都可以比较非嵌套模型（如 AR(2) vs MA(3)），因为它们不依赖模型的嵌套关系，只比较信息准则值的大小。</p>
+
+<h3>5.6 常见误区澄清</h3>
+
+<blockquote><strong>误区 1</strong>："AIC 和 BIC 只能比较嵌套模型。"  
+<strong>纠正</strong>：错。AIC 和 BIC 比较的是信息准则值，不要求模型嵌套。你可以用 AIC 比较 AR(2) 和 MA(3)，只要因变量相同。</blockquote>
+
+<blockquote><strong>误区 2</strong>："AIC 总是选更大的模型。"  
+<strong>纠正</strong>：不一定。如果拟合改善的幅度不足以弥补惩罚的增加，AIC 也可能选择更小的模型。</blockquote>
+
+<blockquote><strong>误区 3</strong>："BIC 在任何情况下都比 AIC 好。"  
+<strong>纠正</strong>：取决于目标。如果目标是预测，AIC 可能更优；如果目标是找出真实模型，BIC 更可靠。</blockquote>
+
+<h3>5.7 扩展到 ARMA(p, q) 的信息准则</h3>
+
+<div class="math-p">对于 ARMA 模型，参数总数 $k = p + q$（不含截距和方差参数时）： $$AIC(p, q) = \ln\left(\frac{SSR(p,q)}{T}\right) + \frac{2(p+q)}{T} \tag{5.7}$$ $$BIC(p, q) = \ln\left(\frac{SSR(p,q)}{T}\right) + \frac{\ln(T)(p+q)}{T} \tag{5.8}$$</div>
+
+<p>实际操作中，我们对 $p = 0, 1, \ldots, P_0$ 和 $q = 0, 1, \ldots, Q_0$ 的每一种组合分别估计并计算 IC，选使 IC 最小的组合。</p>
+
+<h3>5.8 Stata 实操：AIC/BIC 定阶比较</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* AIC vs BIC 定阶比较
+* ============================================================
+clear all
+set seed 20240625
+set obs 200
+gen t = _n
+tsset t
+
+* --- 模拟 AR(2) 数据 ---
+gen e = rnormal(0, 1)
+gen y = e
+replace y = 0.5 + 0.6*L.y - 0.3*L2.y + e if t &gt;= 3
+
+* --- 方法 1: 用 varsoc 进行信息准则比较 ---
+varsoc y, maxlag(6)
+* 输出包含 AIC, HQIC, SBIC (即 BIC)
+
+* --- 方法 2: 手动比较 AR(p) ---
+forvalues p = 1/5 {
+    quietly arima y, ar(1/`p')
+    estimates store ar`p'
+}
+estimates stats ar1 ar2 ar3 ar4 ar5
+
+* --- 方法 3: 手动比较 MA(q) ---
+forvalues q = 1/5 {
+    quietly arima y, ma(1/`q')
+    estimates store ma`q'
+}
+estimates stats ma1 ma2 ma3 ma4 ma5
+
+* --- 方法 4: 网格搜索 ARMA(p,q) ---
+local min_aic = .
+local best_p = 0
+local best_q = 0
+forvalues p = 0/3 {
+    forvalues q = 0/3 {
+        if `p' == 0 &amp; `q' == 0 continue
+        capture noisily arima y, ar(1/`p') ma(1/`q')
+        if _rc == 0 {
+            local aic = e(aic)
+            if `aic' &lt; `min_aic' {
+                local min_aic = `aic'
+                local best_p = `p'
+                local best_q = `q'
+            }
+        }
+    }
+}
+display "Best ARMA model by AIC: p=`best_p', q=`best_q', AIC=`min_aic'"</code></pre>
+
+<h3>5.9 Stata 实操：数值验证 AIC/BIC 惩罚力度差异</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* AIC vs BIC 惩罚项数值比较
+* ============================================================
+clear all
+
+* --- 计算不同样本量下 AIC 和 BIC 的惩罚差距 ---
+* AIC 惩罚 = 2k
+* BIC 惩罚 = ln(T)*k
+* 当 T&gt;=8 时，ln(T) &gt; 2，BIC 惩罚 &gt; AIC 惩罚
+
+foreach T in 8 30 50 100 200 500 1000 {
+    local aic_penalty = 2
+    local bic_penalty = ln(`T')
+    local ratio = `bic_penalty' / `aic_penalty'
+    display "T=`T': AIC penalty=2k, BIC penalty=ln(`T')*k=" %6.4f `bic_penalty' "k, ratio=" %6.4f `ratio'
+}
+* 输出表明：T 越大，BIC 相对 AIC 的惩罚越严厉
+* 例如 T=100 时 BIC 惩罚是 AIC 的 2.3 倍
+
+* --- 在模拟数据上演示 AIC vs BIC 的不同选择 ---
+set seed 20240625
+set obs 300
+gen t = _n
+tsset t
+
+* 生成 AR(3) 数据但系数较小
+gen e = rnormal(0, 1)
+gen y = 0.5*L.y + 0.15*L2.y + 0.1*L3.y + e
+replace y = e if t &lt;= 3
+
+* AIC 和 BIC 定阶
+varsoc y, maxlag(6)
+* 观察 AIC 和 BIC (SBIC) 给出的建议阶数
+* 典型结果：AIC 可能选 3 阶或更高，BIC 更倾向选较低的阶数</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec6"></a>
+<h2>§6 Box-Jenkins 建模方法论</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：有了 AR、MA、ARMA，有了 ACF/PACF，有了 AIC/BIC——如何把它们串成一个可操作的分析流程？</li><li><strong>Box-Jenkins 四步法</strong>：</li></ul>
+<ol><li><strong>识别（Identification）</strong>：ACF/PACF 图 + 信息准则 → 选候选模型</li><li><strong>估计（Estimation）</strong>：最大似然估计（MLE）或条件最小二乘</li><li><strong>诊断（Diagnostic Checking）</strong>：残差白噪声检验（Ljung-Box Q）、参数显著性检验</li><li><strong>预测（Forecasting）</strong>：点预测 + 区间预测</li></ol>
+<ul><li>如果不满意诊断结果 → 回到步骤 1，迭代改进</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>6.1 从"有理论"到"有方法"</h3>
+
+<p>前面的章节介绍了 AR、MA、ARMA 三类武器，也讲了 AIC/BIC 来选武器规格。但面对实际数据时，需要一个<strong>完整的作战流程</strong>。Box 和 Jenkins (1976) 提出的四步法（实际为迭代循环）至今仍是时间序列建模的黄金标准。</p>
+
+<h3>6.2 四步法详解</h3>
+
+<p><strong>第 1 步：识别（Identification）</strong></p>
+
+<p>目标：猜测 $p$ 和 $q$ 的合理初始值。</p>
+
+<p>工具：</p>
+<ul><li><strong>时序图</strong>：判断是否有趋势、季节性、异常值——决定是否需要差分或季节调整；</li><li><strong>ACF 图</strong>：MA(q) 的 ACF 在 $q$ 阶后截尾；AR(p) 的 ACF 拖尾；</li><li><strong>PACF 图</strong>：AR(p) 的 PACF 在 $p$ 阶后截尾；MA(q) 的 PACF 拖尾；</li><li><strong>信息准则</strong>：初筛几个候选模型。</li></ul>
+
+<p>经验法则（非绝对）：ACF 截尾 + PACF 拖尾 $\to$ MA；ACF 拖尾 + PACF 截尾 $\to$ AR；两者都拖尾 $\to$ ARMA。</p>
+
+<p><strong>第 2 步：估计（Estimation）</strong></p>
+
+<p>使用最大似然估计（MLE）或条件最小二乘估计模型参数。Stata 的 <code>arima</code> 命令默认使用 MLE。</p>
+
+<p><strong>第 3 步：诊断（Diagnostic Checking）</strong></p>
+
+<p>这是检验模型是否"够好"的关键步骤：</p>
+
+<ol><li><strong>残差白噪声检验</strong>：Ljung-Box Q 统计量</li></ol>
+<div class="math-p">$$Q_{LB}(m) = T(T+2)\sum_{l=1}^{m} \frac{\hat{\rho}_l^2}{T-l} \sim \chi^2(m-p-q) \tag{6.1}$$    $H_0$：残差为白噪声（无自相关）。若 p-value < 0.05，拒绝 $H_0$——模型没有充分提取自相关结构，需要增加阶数。</div>
+
+<ol><li><strong>参数显著性检验</strong>：每个参数对应的 $z$ 检验（系数/标准误）。不显著的参数考虑从模型中移除。</li></ol>
+
+<ol><li><strong>残差正态性检验</strong>：虽然渐近有效，但有限样本下残差的分布影响推断精度。</li></ol>
+
+<p><strong>第 4 步：预测（Forecasting）</strong>（详见 §7）</p>
+
+<p>如果诊断不通过 $\to$ 回到第 1 步，修正 $p$ 和 $q$，重新估计和诊断，直到残差通过白噪声检验。</p>
+
+<h3>6.3 建模陷阱与对策</h3>
+
+<table class="md-table"><thead><tr><th>陷阱</th><th>表现</th><th>对策</th></tr></thead><tbody><tr><td>过差分</td><td>ACF 出现负相关模式</td><td>减少差分次数</td></tr><tr><td>忽略结构性突变</td><td>模型不稳定，残差异常</td><td>加入虚拟变量或分段建模</td></tr><tr><td>季节效应未处理</td><td>ACF 在季节滞后处有峰值</td><td>季节差分或 SARIMA 模型</td></tr><tr><td>异方差</td><td>残差平方的 ACF 显著</td><td>考虑 ARCH/GARCH 模型（第6章）</td></tr></tbody></table>
+
+<h3>6.4 Stata 实操：完整的 Box-Jenkins 流程</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* Box-Jenkins 建模完整流程
+* ============================================================
+clear all
+set seed 20240625
+
+* --- 第 0 步：生成模拟数据 ---
+set obs 200
+gen t = _n
+tsset t
+gen e = rnormal(0, 1)
+gen y = 1 + 0.7*L.y + e + 0.4*L.e if t &gt;= 2
+replace y = 1 + e if t == 1
+
+* --- 第 1 步：识别（Identification）---
+tsline y, title("Time series plot — Step 1: Identification")
+ac y, lags(20) name(acf_plot, replace)     // ACF 拖尾 → MA 不太可能
+pac y, lags(20) name(pacf_plot, replace)    // PACF 拖尾 → AR 不太可能
+graph combine acf_plot pacf_plot, title("ACF and PACF both tail off → ARMA")
+* 信息准则辅助
+varsoc y, maxlag(6)
+
+* --- 第 2 步：估计（Estimation）---
+* 根据 ACF/PACF 拖尾 + AIC/BIC 选择 ARMA(1,1)
+arima y, ar(1) ma(1)
+estimates store main_model
+
+* --- 第 3 步：诊断（Diagnostic Checking）---
+* 残差 Ljung-Box 白噪声检验
+predict res_arma, resid
+wntestq res_arma, lags(10)
+wntestq res_arma, lags(20)
+
+* 残差 ACF 图（应该没有显著的自相关）
+ac res_arma, lags(20) title("Residual ACF — should be white noise")
+
+* 参数显著性已在 arima 输出中（z 和 P&gt;|z|）
+
+* --- 如果诊断不通过，回到第 1 步尝试其他模型 ---
+* 例如尝试 ARMA(2,1)
+arima y, ar(1/2) ma(1)
+predict res_arma21, resid
+wntestq res_arma21, lags(10)</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec7"></a>
+<h2>§7 预测：从模型到应用</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：模型建好了，怎么用它预测未来？</li><li><strong>最小 MSE 预测</strong>：$\hat{y}_{t+h|t} = E(y_{t+h}|\mathcal{F}_t)$</li><li><strong>AR(1) 预测</strong>：$\hat{y}_{t+h|t} = \phi_0(1+\phi_1+\cdots+\phi_1^{h-1}) + \phi_1^h y_t$</li><li><strong>预测区间</strong>：$\hat{y}_{t+h|t} \pm 1.96 \times \sqrt{Var(e_{t+h})}$</li><li><strong>长期预测趋近均值</strong>：当 $h \to \infty$，预测 → 无条件均值，预测误差方差 → 无条件方差</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>7.1 预测的基本原理：条件期望最小化 MSE</h3>
+
+<p>为什么用条件期望做预测？因为条件期望 $E(y_{t+h} | \mathcal{F}_t)$ 是<strong>最小均方误差（MSE）预测</strong>——在所有基于当前信息集 $\mathcal{F}_t$ 的预测中，条件期望使预测误差的平方期望最小。换句话说，"在已知所有信息的情况下，最好的猜测就是平均值"。</p>
+
+<h3>7.2 AR(1) 预测推导</h3>
+
+<p>AR(1) 模型：$y_t = \phi_0 + \phi_1 y_{t-1} + \varepsilon_t$</p>
+
+<div class="math-p"><strong>一步预测</strong>（$h=1$）： $$\hat{y}_{t+1|t} = E(y_{t+1}|\mathcal{F}_t) = \phi_0 + \phi_1 y_t \tag{7.1}$$</div>
+
+<p>因为 $E(\varepsilon_{t+1}|\mathcal{F}_t) = 0$。</p>
+
+<div class="math-p"><strong>两步预测</strong>（$h=2$）： $$ \begin{aligned} \hat{y}_{t+2|t} &= E(\phi_0 + \phi_1 y_{t+1} + \varepsilon_{t+2} | \mathcal{F}_t) \\ &= \phi_0 + \phi_1 \hat{y}_{t+1|t} = \phi_0 + \phi_1(\phi_0 + \phi_1 y_t) \\ &= \phi_0(1 + \phi_1) + \phi_1^2 y_t \tag{7.2} \end{aligned} $$</div>
+
+<div class="math-p">**$h$ 步预测**（归纳）： $$\hat{y}_{t+h|t} = \phi_0(1 + \phi_1 + \cdots + \phi_1^{h-1}) + \phi_1^h y_t \tag{7.3}$$</div>
+
+<div class="math-p"><strong>长期行为</strong>：当 $h \to \infty$，由于 $|\phi_1| < 1$： $$\phi_1^h \to 0, \quad \hat{y}_{t+h|t} \to \frac{\phi_0}{1 - \phi_1} = E(y_t) \tag{7.4}$$</div>
+
+<p>即长期预测收敛于无条件均值——这与直觉一致：如果你预测 100 步以后，当前值 $y_t$ 的影响已经衰减殆尽，最好的猜测就是"均值回归"。</p>
+
+<h3>7.3 预测误差与预测区间</h3>
+
+<div class="math-p">$h$ 步预测误差： $$e_{t+h} = y_{t+h} - \hat{y}_{t+h|t} = \varepsilon_{t+h} + \phi_1 \varepsilon_{t+h-1} + \cdots + \phi_1^{h-1} \varepsilon_{t+1} \tag{7.5}$$</div>
+
+<div class="math-p">预测误差方差： $$Var(e_{t+h}) = \sigma^2(1 + \phi_1^2 + \phi_1^4 + \cdots + \phi_1^{2(h-1)}) = \sigma^2 \frac{1 - \phi_1^{2h}}{1 - \phi_1^2} \tag{7.6}$$</div>
+
+<div class="math-p"><strong>关键观察</strong>：当 $h \to \infty$： $$Var(e_{t+h}) \to \frac{\sigma^2}{1 - \phi_1^2} = Var(y_t) \tag{7.7}$$</div>
+
+<p>预测误差方差随 $h$ 增大而增大，最终收敛于序列的无条件方差。这解释了为什么预测区间随预测步长增加而变宽——你预测得越远，不确定性越大，但不确定性的上限由序列自身的波动幅度决定。</p>
+
+<div class="math-p">95% 预测区间： $$\hat{y}_{t+h|t} \pm 1.96 \times \sqrt{Var(e_{t+h})} \tag{7.8}$$</div>
+
+<h3>7.4 MA(1) 预测——"短记忆" 的极端案例</h3>
+
+<p>MA(1)：$y_t = \mu + \varepsilon_t + \theta \varepsilon_{t-1}$</p>
+
+<ul><li>一步预测：$\hat{y}_{t+1|t} = \mu + \theta \varepsilon_t$（利用了已知的冲击）</li><li>两步及以上：$\hat{y}_{t+h|t} = \mu$（因为没有 $\varepsilon_{t+h-1}$ 的信息）</li></ul>
+
+<p>MA(1) 的预测<strong>两步之后就回到均值</strong>——这是 MA 模型"短记忆"特征的体现。冲击只影响一期，之后数据中再也没有可用的动态信息。</p>
+
+<h3>7.5 动态预测 vs 静态预测的区别</h3>
+
+<table class="md-table"><thead><tr><th>类型</th><th>做法</th><th>适用场景</th></tr></thead><tbody><tr><td>静态预测</td><td>每一步都使用真实的 $y_{t+h-1}$</td><td>评估样本内拟合</td></tr><tr><td>动态预测</td><td>用预测值 $\hat{y}_{t+h-1}$ 替代未知的 $y_{t+h-1}$</td><td>真正的样本外预测</td></tr></tbody></table>
+
+<p>动态预测的误差会累积（因为用预测值替代真实值），因此动态预测区间通常比静态宽。</p>
+
+<h3>7.6 Stata 实操：预测</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* AR(1) 预测
+* ============================================================
+clear all
+set seed 20240625
+set obs 250
+gen t = _n
+tsset t
+
+* --- 模拟 AR(1) 数据 ---
+gen e = rnormal(0, 1)
+gen y = 0.5 + 0.7*L.y + e if t &gt;= 2
+replace y = 0.5/(1-0.7) + sqrt(1/(1-0.49))*rnormal() if t == 1
+
+* --- 用前 200 个观测估计模型 ---
+arima y in 1/200, ar(1)
+
+* --- 预测后 50 个观测（动态预测）---
+predict yhat_dyn, y dynamic(201)
+predict yhat_stat, y           // 静态（一步向前）预测
+predict y_se, mse               // 预测标准误的平方
+gen y_lb = yhat_dyn - 1.96*sqrt(y_se)   // 95% 下界
+gen y_ub = yhat_dyn + 1.96*sqrt(y_se)   // 95% 上界
+
+* --- 绘制预测结果 ---
+tsline y yhat_dyn y_lb y_ub in 190/250, ///
+    title("AR(1) Dynamic Forecast with 95% CI") ///
+    legend(order(1 "Actual" 2 "Forecast" 3 "95% LB" 4 "95% UB"))</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec8"></a>
+<h2>§8 极大似然估计（MLE）原理</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷证明题第1大题：MA(1)似然函数）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：给定了模型形式和数据，如何找到"最可能"生成这些数据的参数值？</li><li><strong>MLE 直觉</strong>：选择参数值 $\theta$ 使得观测到当前样本的概率（似然）最大化</li><li><strong>条件 MLE vs 精确 MLE</strong>：条件 MLE 假设前置样本 $\varepsilon_0 = 0$（简化计算）</li><li><strong>为什么需要数值优化</strong>：MA 模型的似然函数关于 $\theta$ 的一阶条件是非线性的递归方程，没有解析解</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>8.1 MLE 的朴素直觉</h3>
+
+<p>你手里有一组数据 $\{y_1, y_2, \ldots, y_T\}$。你假设这些数据是从某个概率分布中抽出来的，这个分布由参数 $\theta$ 决定。问题是：$\theta$ 取什么值时，<strong>"刚好抽出这组数据"的概率最大</strong>？</p>
+
+<p>这就是 MLE 的核心思想——选择最"不意外"的参数值。如果一个 $\theta$ 值下生成这组数据的概率几乎为零，那么它大概率不是真值；如果某个 $\theta$ 下生成这组数据的概率很高，那么它是最合理的估计。</p>
+
+<h3>8.2 AR(1) 的精确 MLE（有解析解，与 MA 对比）</h3>
+
+<p><strong>为什么 AR(1) 的 MLE 相对简单？</strong> 因为 AR(1) 中，$y_t$ 直接依赖于可观测的 $y_{t-1}$——你不需要"回溯"不可观测的冲击。</p>
+
+<div class="math-p"><strong>第一步</strong>：第一个观测值 $y_1$ 的边际分布（利用平稳性和正态性）： $$y_1 \sim N\left(\frac{\alpha}{1-\phi}, \frac{\sigma^2}{1-\phi^2}\right) \tag{8.1}$$</div>
+
+<div class="math-p">密度为： $$f_{y_1}(y_1; \theta) = \frac{1}{\sqrt{2\pi \frac{\sigma^2}{1-\phi^2}}} \exp\left\{-\frac{(y_1 - \frac{\alpha}{1-\phi})^2}{2\frac{\sigma^2}{1-\phi^2}}\right\} \tag{8.2}$$</div>
+
+<div class="math-p"><strong>第二步</strong>：条件密度（给定 $y_{t-1}$）： $$y_t | y_{t-1} \sim N(\alpha + \phi y_{t-1}, \sigma^2) \tag{8.3}$$ $$f_{y_t|y_{t-1}}(y_t|y_{t-1}; \theta) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left\{-\frac{(y_t - \alpha - \phi y_{t-1})^2}{2\sigma^2}\right\} \tag{8.4}$$</div>
+
+<div class="math-p"><strong>第三步</strong>：联合密度（链式法则）： $$f(y_1, \ldots, y_T; \theta) = f_{y_1}(y_1; \theta) \prod_{t=2}^{T} f_{y_t|y_{t-1}}(y_t|y_{t-1}; \theta) \tag{8.5}$$</div>
+
+<div class="math-p"><strong>第四步</strong>：对数似然函数（精确 MLE）： $$ \begin{aligned} \ln L(\theta) &= -\frac{1}{2}\ln(2\pi) - \frac{1}{2}\ln\left(\frac{\sigma^2}{1-\phi^2}\right) - \frac{(y_1 - \frac{\alpha}{1-\phi})^2}{2\sigma^2/(1-\phi^2)} \\ &\quad - \frac{T-1}{2}\ln(2\pi) - \frac{T-1}{2}\ln(\sigma^2) - \sum_{t=2}^{T} \frac{(y_t - \alpha - \phi y_{t-1})^2}{2\sigma^2} \tag{8.6} \end{aligned} $$</div>
+
+<div class="math-p"><strong>第五步</strong>：条件 MLE（忽略 $y_1$ 项，将其视为固定）： $$\ln L_{cond}(\theta) = -\frac{T-1}{2}\ln(2\pi) - \frac{T-1}{2}\ln(\sigma^2) - \sum_{t=2}^{T} \frac{(y_t - \alpha - \phi y_{t-1})^2}{2\sigma^2} \tag{8.7}$$</div>
+
+<p>最大化 (8.7) 等价于最小化 $\sum_{t=2}^{T}(y_t - \alpha - \phi y_{t-1})^2$——这正是 OLS 的目标函数！因此，<strong>AR(1) 的条件 MLE 等价于 OLS 估计</strong>。这解释了为什么 AR 模型的估计很简单——本质上就是"用昨天回归今天"。</p>
+
+<h3>8.3 MA(1) 的条件 MLE——为什么必须数值优化？</h3>
+
+<p>关键区别在于：MA(1) 的 $y_t$ 依赖于 $\varepsilon_{t-1}$，而 $\varepsilon_{t-1}$ 是不可观测的。你无法直接写出"用 $y_{t-1}$ 回归 $y_t$"这样的 OLS 公式。</p>
+
+<div class="math-p">条件 MLE 的做法是：假设 $\varepsilon_0 = 0$，然后递归构造 $\varepsilon_t$： $$\varepsilon_1 = y_1 - \mu, \quad \varepsilon_2 = y_2 - \mu - \theta\varepsilon_1, \quad \ldots \tag{8.8}$$</div>
+
+<div class="math-p">对数似然： $$\ln L(\theta) = -\frac{T}{2}\ln(2\pi) - \frac{T}{2}\ln(\sigma^2) - \sum_{t=1}^{T} \frac{(y_t - \mu - \theta\varepsilon_{t-1})^2}{2\sigma^2} \tag{8.9}$$</div>
+
+<div class="math-p">一阶条件对 $\theta$ 求导： $$\frac{\partial \ln L}{\partial \theta} = \frac{1}{\sigma^2} \sum_{t=1}^{T} (y_t - \mu - \theta\varepsilon_{t-1}) \cdot \frac{\partial (\mu + \theta\varepsilon_{t-1})}{\partial \theta} = 0 \tag{8.10}$$</div>
+
+<p>但 $\partial \varepsilon_{t-1} / \partial \theta$ 是递归的（因为 $\varepsilon_{t-1} = y_{t-1} - \mu - \theta\varepsilon_{t-2}$），无法将 $\theta$ 从等式中显式分离——<strong>一阶条件没有解析解</strong>。</p>
+
+<h3>8.4 数值优化算法简述</h3>
+
+<p>既然无法解析求解，就只能用数值方法"爬山"找最大值。常用的算法包括：</p>
+
+<ul><li><strong>Gauss-Newton</strong>：利用一阶和（近似的）二阶导数信息迭代更新参数；</li><li><strong>BFGS（Broyden-Fletcher-Goldfarb-Shanno）</strong>：一种拟牛顿法，通过更新近似 Hessian 矩阵来加速收敛；</li><li>Stata 的 <code>arima</code> 命令默认使用一种改进的 Newton-Raphson 算法。</li></ul>
+
+<p>这些算法的共同逻辑是：从某个初始猜测值出发，计算对数似然的梯度（指向"上坡"方向），沿该方向移动一小步，重复直到梯度接近零（到达山峰）。</p>
+
+<h3>8.5 精确 MLE vs 条件 MLE 的选择</h3>
+
+<table class="md-table"><thead><tr><th>方法</th><th>做法</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td>精确 MLE</td><td>考虑 $y_1$ 的边际分布</td><td>理论更严谨</td><td>计算复杂，非正态下不适用</td></tr><tr><td>条件 MLE</td><td>固定初始值为已知</td><td>计算简单，等价于 OLS（对 AR）</td><td>小样本有偏，不可逆 MA 下不适用</td></tr></tbody></table>
+
+<p>在大多数实证应用中，条件 MLE 足够好——当样本量较大时，两者的差异可以忽略。</p>
+
+<h3>8.6 Stata 实操：MLE 估计演示</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* MLE 演示：AR(1) vs MA(1)
+* ============================================================
+clear all
+set seed 20240625
+set obs 200
+gen t = _n
+tsset t
+
+* --- 生成 AR(1) 数据 ---
+gen e = rnormal(0, 1)
+gen y_ar = 0.7*L.y_ar + e if t &gt;= 2
+replace y_ar = e if t == 1
+
+* --- AR(1) MLE（等价于 OLS）---
+arima y_ar, ar(1)
+* 注意输出中的 /sigma 估计
+
+* --- 验证：OLS 回归应给出相同的 phi 估计 ---
+reg y_ar L.y_ar
+
+* --- 生成 MA(1) 数据 ---
+gen u = rnormal(0, 1)
+gen y_ma = 1 + u + 0.5*L.u
+
+* --- MA(1) MLE（需要数值优化，注意迭代次数）---
+arima y_ma, ma(1)
+* 观察输出的迭代历史（Iteration 0, 1, 2, ...）
+* 这是数值优化的标志！
+
+* --- 展示不同初值对收敛的影响 ---
+arima y_ma, ma(1) from(ma:_cons=1 /theta=0.1 /sigma=1)
+* 不同初值可能收敛到相同的极值点（如果似然函数是良态的）</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec9"></a>
+<h2>§9 案例分析：中国消费者物价指数（CPI）建模</h2>
+
+<p><strong>重要性</strong>：★★ 重要（材料分析题训练）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>分析目标</strong>：对中国 CPI 序列建立 ARMA 模型并预测</li><li><strong>流程</strong>：时序图 → 平稳性检验 → ACF/PACF → 候选模型 → 估计 → 诊断 → 预测</li><li><strong>考点</strong>：完整的实证报告写作、模型比较、预测评估</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>9.1 分析框架回顾</h3>
+
+<p>对真实金融数据建立 ARMA 模型的完整流程已经在 §6（Box-Jenkins）中详细阐述。这里聚焦于 CPI 案例的特殊发现和关键代码。</p>
+
+<h3>9.2 CPI 数据的特殊处理</h3>
+
+<p>CPI（消费者物价指数）是<strong>月度频率</strong>的宏观经济数据，具有两个典型特征：</p>
+<ol><li><strong>非平稳性</strong>：价格水平通常有向上趋势（通货膨胀），需要取对数差分处理（$\Delta \ln CPI_t$，近似为通胀率）；</li><li><strong>季节性</strong>：月度数据常有季节性波动（如春节期间物价上涨），需要用 X-13-ARIMA 做季节调整。</li></ol>
+
+<p>处理后的数据（季节调整后的 CPI 通胀率）近似平稳，可以进入 ARMA 建模流程。</p>
+
+<h3>9.3 教材中的实证发现</h3>
+
+<p>根据教材第 47-48 页的实证结果：</p>
+
+<ul><li><strong>AR(5)</strong>（BIC 定阶）: $y_t = -0.14y_{t-1} - 0.20y_{t-2} - 0.25y_{t-3} - 0.15y_{t-4} - 0.19y_{t-5} + e_t$</li><li><strong>MA(3)</strong>（BIC 定阶）: $y_t = e_t - 0.15e_{t-1} - 0.19e_{t-2} - 0.22e_{t-3}$</li><li><strong>ARMA(2,2)</strong>（BIC 定阶）: $y_t - 1.27y_{t-1} + 0.62y_{t-2} = e_t - 1.43e_{t-1} + 0.59e_{t-2}$</li></ul>
+
+<p><strong>关键发现</strong>：AR(5) 中所有系数（$\phi_1$ 到 $\phi_5$）均为负值——这意味着 CPI 通胀率有"均值回归"特征：本月通胀高，下月通胀倾向于下降。ARMA(2,2) 的 AR 系数之和（$1.27 - 0.62 = 0.65$）小于 1，表明序列平稳。</p>
+
+<p><strong>预测精度比较</strong>：AR、MA、ARMA 三类模型的样本外预测 RMSE 和 MAE 非常接近（均为 0.40 和 0.29），明显优于朴素预测（RMSE 0.43, MAE 0.40）。这说明：</p>
+<ul><li>ARMA 模型确实提取了数据中的动态信息；</li><li>但三者的差异不大，反映了 CPI 通胀率的可预测性有限——大部分波动来自不可预测的冲击。</li></ul>
+
+<h3>9.4 Stata 实操：CPI 建模完整代码</h3>
+
+<pre class="stata-code"><code>* ============================================================
+* CPI 建模案例分析（模拟框架）
+* ============================================================
+clear all
+set seed 20240625
+
+* --- 生成模拟的月度 CPI 数据（带趋势和季节性）---
+set obs 336  // 28 years * 12 months (1993/1-2020/12)
+gen t = _n
+gen date = tm(1993m1) + t - 1
+format date %tm
+tsset date
+
+* 趋势 + 季节性 + AR(1) 成分
+gen trend = 0.002 * t
+gen seasonal = 0.01 * sin(2*_pi*month(date)/12)
+gen ar1_comp = 0
+replace ar1_comp = 0.7*L.ar1_comp + rnormal(0, 0.005) if t &gt;= 2
+gen cpi_level = 100 + trend + seasonal + ar1_comp
+replace cpi_level = 100 + rnormal(0, 0.005) if t == 1
+
+* --- 数据处理：对数差分 ---
+gen dln_cpi = log(cpi_level) - log(L.cpi_level)
+
+* --- 绘制处理后的序列 ---
+tsline dln_cpi, title("CPI inflation rate (log-differenced)")
+
+* --- 方法 1: AR 模型 ---
+varsoc dln_cpi, maxlag(10)
+* 根据 BIC 选择最优阶数
+arima dln_cpi, ar(1/5)
+
+* --- 方法 2: MA 模型 ---
+arima dln_cpi, ma(1/3)
+
+* --- 方法 3: ARMA 模型 ---
+arima dln_cpi, ar(1/2) ma(1/2)
+
+* --- 方法 4: 模型诊断 ---
+predict res_final, resid
+wntestq res_final, lags(12)     // 月度数据，检查 12 阶
+wntestq res_final, lags(24)
+
+* --- 方法 5: 预测比较 ---
+* 用前 300 个观测估计，预测后 36 期
+arima dln_cpi in 1/300, ar(1/2) ma(1/2)
+predict fc_dyn, y dynamic(301)   // 动态预测
+predict fc_stat, y               // 静态一步预测
+
+* 计算预测评估指标
+gen err_dyn = dln_cpi - fc_dyn if t &gt; 300
+egen rmse_dyn = sqrt(mean(err_dyn^2))
+egen mae_dyn = mean(abs(err_dyn))
+display "Dynamic forecast RMSE: " rmse_dyn ", MAE: " mae_dyn
+
+* 朴素预测作为基准
+gen naive_fc = L.dln_cpi
+gen err_naive = dln_cpi - naive_fc if t &gt; 300
+egen rmse_naive = sqrt(mean(err_naive^2))
+display "Naive forecast RMSE: " rmse_naive</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec10"></a>
+<h2>§10 全章总结与综合习题</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<p>（见重点内容申明）</p>
+
+<h3>二、重点内容申明</h3>
+
+<h3>10.1 五大核心结论</h3>
+
+<ol><li><strong>Wold 分解是理论基石</strong>：任何协方差平稳序列 = 确定性成分 + 无穷阶 MA。这为 ARMA 建模提供了合法性的理论基础——用有限阶的有理多项式逼近无穷阶的 MA 多项式。</li></ol>
+
+<ol><li><strong>AR 和 MA 是互相对偶的</strong>：AR 的 ACF 拖尾、PACF 截尾；MA 的 ACF 截尾、PACF 拖尾。两者通过可逆性概念相互转化——可逆的 MA(1) 等价于无穷阶 AR($\infty$)，平稳的 AR(1) 等价于无穷阶 MA($\infty$)。</li></ol>
+
+<ol><li><strong>节俭原则是模型选择的核心</strong>：两个参数的 ARMA(1,1) 就能生成无限丰富的 ACF 模式。阶数过高或过低都会损害预测能力。AIC 和 BIC 提供了在拟合与复杂度之间做权衡的客观准则——BIC 因更大的惩罚项而倾向于更精简的模型。</li></ol>
+
+<ol><li><strong>MA 模型的 MLE 没有解析解</strong>：根本原因在于冲击 $\varepsilon_t$ 不可直接观测，其关于参数 $\theta$ 的偏导数是递归定义的，导致一阶条件无法将 $\theta$ 显式分离。数值优化（如 Gauss-Newton、BFGS）是唯一的求解途径。</li></ol>
+
+<ol><li><strong>建模是迭代过程而非一次性操作</strong>：Box-Jenkins 四步法（识别 $\to$ 估计 $\to$ 诊断 $\to$ 预测）中的诊断步骤是质量关卡。Ljung-Box Q 检验如果不能通过，必须回到第一步重新选择模型——不能"一条路走到黑"。</li></ol>
+
+<h3>10.2 模型选择决策树</h3>
+
+<pre class="code-block"><code>数据 → 画时序图
+  ├─ 有趋势/季节性？ → 差分/季节调整 → 回到时序图
+  └─ 平稳？ 
+       ├─ 画 ACF + PACF
+       │   ├─ ACF 截尾，PACF 拖尾 → MA(q)，q 看 ACF 截尾位置
+       │   ├─ ACF 拖尾，PACF 截尾 → AR(p)，p 看 PACF 截尾位置
+       │   └─ 两者都拖尾 → ARMA → 用 AIC/BIC 网格搜索 p, q
+       ├─ 估计模型
+       ├─ 诊断：残差 Ljung-Box Q → H0: 白噪声
+       │   ├─ 通过 → 可以预测
+       │   └─ 不通过 → 增加 p 和/或 q → 重新估计
+       └─ 预测 + 预测区间</code></pre>
+
+<h3>10.3 AR/MA/ARMA 性质对比表</h3>
+
+<table class="md-table"> <tr>   <th>性质</th>   <th>AR(p)</th>   <th>MA(q)</th>   <th>ARMA(p,q)</th> </tr> <tr>   <td>模型形式</td>   <td>$r_t = \phi_0 + \sum_{i=1}^p \phi_i r_{t-i} + a_t$</td>   <td>$r_t = \mu + \sum_{i=0}^q \theta_i a_{t-i}$</td>   <td>$r_t = \phi_0 + \sum_{i=1}^p \phi_i r_{t-i} + \sum_{j=0}^q \theta_j a_{t-j}$</td> </tr> <tr>   <td>平稳性条件</td>   <td>特征根在单位圆外</td>   <td>始终平稳（有限阶）</td>   <td>取决于 AR 部分</td> </tr> <tr>   <td>可逆性条件</td>   <td>始终可逆</td>   <td>$|\theta|$ 条件（如 MA(1): $|\theta|<1$）</td>   <td>取决于 MA 部分</td> </tr> <tr>   <td>ACF</td>   <td>拖尾（指数衰减/阻尼正弦波）</td>   <td>$q$ 阶后截尾</td>   <td>拖尾</td> </tr> <tr>   <td>PACF</td>   <td>$p$ 阶后截尾</td>   <td>拖尾</td>   <td>拖尾</td> </tr> <tr>   <td>均值</td>   <td>$\phi_0/(1-\sum\phi_i)$</td>   <td>$\mu$</td>   <td>$\phi_0/(1-\sum\phi_i)$</td> </tr> <tr>   <td>预测记忆长度</td>   <td>长（无限记忆，衰减）</td>   <td>短（$q$ 期记忆）</td>   <td>混合（AR 提供长记忆）</td> </tr> <tr>   <td>MLE 求解</td>   <td>条件 MLE $\approx$ OLS，有解析解</td>   <td>需数值优化，无解析解</td>   <td>需数值优化</td> </tr> <tr>   <td>等价无穷表示</td>   <td>MA($\infty$)，若平稳</td>   <td>AR($\infty$)，若可逆</td>   <td>MA($\infty$) 或 AR($\infty$)，若平稳且可逆</td> </tr> </table>
+
+<h3>10.4 速记口诀</h3>
+
+<blockquote><strong>AR 拖 PACF 截，MA 截 ACF 截，ARMA 双双拖到底。</strong>  
+<strong>可逆要小一，平稳根外出。</strong>（$|\theta|<1$ 可逆，特征根在单位圆外平稳）  
+<strong>AIC 罚 2k，BIC 罚 lnT 乘 k。BIC 更严厉，小模型它更亲。</strong>  
+<strong>Box-Jenkins 分四步：识 — 估 — 诊 — 预。诊不通，回头重来！</strong>  
+<strong>MA 似然无解析，数值优化来救急。</strong></blockquote>
+
+<h3>10.5 考试自检清单</h3>
+
+<p>在进入考场之前，确认你能做到以下几点：</p>
+
+<ul><li>[ ] 手写推导 AR(1) 的均值和方差（不看书）</li><li>[ ] 手写推导 AR(1) 的 ACF $\rho_k = \phi_1^k$（从 Yule-Walker 开始）</li><li>[ ] 写出 AR(2) 平稳的三个不等式条件</li><li>[ ] 手写推导 MA(2) 的 $\gamma_0, \gamma_1, \gamma_2, \rho_1, \rho_2$（完整展开期望）</li><li>[ ] 使用滞后算子证明 MA(1) 可逆条件 $|\theta| < 1$</li><li>[ ] 写出 MA(1) 的条件似然函数，并解释为何无解析解</li><li>[ ] 写出 AIC 和 BIC 的公式，证明 $T \geq 8$ 时 BIC 惩罚更大</li><li>[ ] 解释"BIC 一致、AIC 不一致"的含义</li><li>[ ] 简述 Box-Jenkins 四步法</li><li>[ ] 画出 AR(1) 和 MA(1) 的 ACF/PACF 示意图</li><li>[ ] 从 Wold 分解解释为什么 ARMA(p,q) 可以近似任何平稳序列</li><li>[ ] 解释为什么 AR(1) 的条件 MLE 等价于 OLS 而 MA(1) 不行</li></ul>
+
+<hr>
+
+  </main>
+</div>
+<button id="btt" title="回到顶部" aria-label="回到顶部">↑</button>
+<div class="footer">2026-06-25 · 三段式复习资料 · 脉络梳理 + 重点内容申明 + 习题</div>
+<script>
+// 暗色模式 (localStorage key per chapter)
+const LS_KEY = '第2章 线性时间序列模型';
+const themeBtn = document.getElementById('themeBtn');
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️ 亮色' : '🌙 暗色';
+  try { localStorage.setItem(LS_KEY, d ? '1' : '0') } catch(e) {}
+}
+const saved = (() => { try { return localStorage.getItem(LS_KEY) } catch(e) { return null } })();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+// 移动端目录
+const tocBtn = document.getElementById('tocBtn');
+tocBtn.onclick = () => {
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+};
+// 进度条
+const pbar = document.getElementById('pbar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  pbar.style.width = (h > 0 ? (scrollY / h * 100) : 0) + '%';
+  document.getElementById('btt').style.display = scrollY > 400 ? 'flex' : 'none';
+}, {passive: true});
+document.getElementById('btt').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+// 侧边栏高亮
+const sectLinks = Array.from(document.querySelectorAll('.sidebar a[data-sec]'));
+const sections = sectLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+const obs = new IntersectionObserver((es) => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      sectLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === e.target.id));
+    }
+  });
+}, {rootMargin: '-80px 0px -70% 0px'});
+sections.forEach(s => obs.observe(s));
+function expandAll() {
+  document.querySelectorAll('details').forEach(d => d.open = true);
+}
+</script>
+</body>
+</html>

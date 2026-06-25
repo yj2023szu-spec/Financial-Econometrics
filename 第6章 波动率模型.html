@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第6章 波动率模型 — 三段式复习骨架</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   三段式复习资料 · 设计系统 V2
+   从零构建，无原项目预置残留
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Design Tokens ─────────────────────────────────── */
+:root {
+  /* 暖白基调 — 纸质书感 */
+  --bg: #fdfbf7;
+  --card: #ffffff;
+  --text: #1e1b18;
+  --text2: #5c5852;
+  --text3: #8c8880;
+  --border: #e6e2da;
+  --border-lt: #f0ece5;
+
+  /* 代码区 */
+  --code-bg: #1a1e2b;
+  --code-text: #d6deeb;
+  --code-accent: #82aaff;
+
+  /* 主题色系 */
+  --accent: #2c6485;
+  --accent-lt: #ecf3f8;
+  --accent-dk: #1a4055;
+
+  /* 功能色 */
+  --success: #3b7a4b;
+  --success-lt: #edf6ef;
+  --warn: #a06830;
+  --warn-lt: #fdf6ee;
+  --danger: #b33a3a;
+  --danger-lt: #fdf0f0;
+  --purple: #6b4c9a;
+  --purple-lt: #f4f0f8;
+  --cyan: #2d7f8e;
+  --cyan-lt: #edf6f8;
+
+  /* 排版 */
+  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif', Georgia, serif;
+  --font-heading: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Source Code Pro', monospace;
+
+  --maxw: 1100px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+}
+
+html.dark {
+  --bg: #111318;
+  --card: #1a1d24;
+  --text: #e6e3dd;
+  --text2: #a09b93;
+  --text3: #6b6660;
+  --border: #2a2d35;
+  --border-lt: #1f2229;
+  --code-bg: #0d0f14;
+  --code-text: #c8d6e5;
+  --code-accent: #82aaff;
+  --accent: #5d9ec9;
+  --accent-lt: #182635;
+  --accent-dk: #3a6d8f;
+  --success: #5a9e6b;
+  --success-lt: #1a2e1e;
+  --warn: #d4a258;
+  --warn-lt: #302418;
+  --danger: #d46565;
+  --danger-lt: #301c1c;
+  --purple: #9b7cc4;
+  --purple-lt: #241e30;
+  --cyan: #5aaab8;
+  --cyan-lt: #18282c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.2);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* ── Reset & Base ──────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:16px;line-height:1.82;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+
+/* ── Top Navigation Bar ───────────────────────────── */
+.top-bar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(253,251,247,.9);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transition:background .3s;
+}
+html.dark .top-bar{background:rgba(17,19,24,.9)}
+.top-inner{
+  max-width:var(--maxw);margin:0 auto;
+  padding:12px 28px;display:flex;align-items:center;gap:20px;
+}
+.top-inner h1{font-size:15px;font-weight:600;font-family:var(--font-heading);letter-spacing:.01em}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--border);color:var(--text2);
+  padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;font-family:var(--font-heading);transition:all .2s;
+}
+.btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+
+/* ── Progress Bar ─────────────────────────────────── */
+.progress-wrap{height:2px;background:transparent}
+.progress-bar{
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--cyan));
+  transition:width .2s ease-out;
+}
+
+/* ── Layout ────────────────────────────────────────── */
+.layout{
+  max-width:var(--maxw);margin:0 auto;
+  display:grid;grid-template-columns:280px 1fr;gap:44px;padding:32px 28px 48px;
+}
+
+/* ── Sidebar ───────────────────────────────────────── */
+.sidebar{
+  position:sticky;top:80px;align-self:start;
+  max-height:calc(100vh - 120px);overflow-y:auto;
+  padding:16px 0;
+}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px}
+.sidebar-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--text3);
+  padding:4px 14px 8px;font-family:var(--font-heading);
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  text-decoration:none;color:var(--text2);font-size:13px;
+  font-family:var(--font-heading);border-left:3px solid transparent;
+  transition:all .18s;
+  line-height:1.45;
+}
+.sidebar a .sec-num{
+  font-size:11px;font-weight:700;color:var(--accent);
+  min-width:26px;opacity:.75;
+}
+.sidebar a:hover{
+  background:var(--card);color:var(--text);
+  border-left-color:var(--accent-lt);
+}
+.sidebar a.active{
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  color:var(--accent);border-left-color:var(--accent);font-weight:600;
+}
+.sidebar a.active .sec-num{opacity:1}
+.sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-lt)}
+
+/* ── Main Content ──────────────────────────────────── */
+.main{min-width:0;counter-reset:exercise}
+
+/* Section header */
+.main h2{
+  font-family:var(--font-heading);font-size:26px;font-weight:800;
+  margin:56px 0 16px;padding-top:20px;
+  border-top:3px solid var(--accent);color:var(--accent-dk);
+  letter-spacing:.02em;text-wrap:balance;
+}
+.main h2:first-of-type{border-top:none;margin-top:0;padding-top:0}
+
+/* Sub-section */
+.main h3{
+  font-family:var(--font-heading);font-size:19px;font-weight:700;
+  margin:36px 0 12px;color:var(--accent);
+  padding-left:12px;border-left:4px solid var(--accent);text-wrap:balance;
+}
+
+/* Sub-sub-section */
+.main h4{
+  font-family:var(--font-heading);font-size:16px;font-weight:600;
+  margin:24px 0 8px;color:var(--text);text-wrap:balance;
+}
+
+/* Paragraph */
+.main p{margin:12px 0;text-indent:2em}
+.main p:first-of-type{text-indent:0}
+
+/* Lists */
+.main ul,.main ol{margin:10px 0;padding-left:28px}
+.main li{margin:6px 0;padding-left:4px}
+.main li::marker{color:var(--accent)}
+
+/* Inline text */
+.main strong{color:var(--text);font-weight:700}
+.main em{font-style:italic;color:var(--text2)}
+.main a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-lt)}
+.main a:hover{border-bottom-color:var(--accent)}
+
+/* Blockquote — 用于重要性标注和提示 */
+.main blockquote{
+  margin:20px 0;padding:16px 20px;
+  background:linear-gradient(135deg,var(--accent-lt),var(--card));
+  border-left:4px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+  color:var(--text2);font-size:15px;
+}
+.main blockquote strong{color:var(--accent)}
+
+/* 隐藏正文中的冗余文本目录（侧边栏已提供导航） */
+.inline-toc{display:none}
+/* Horizontal rule */
+hr{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:40px 0;
+}
+
+/* ── Code ──────────────────────────────────────────── */
+code{
+  background:var(--accent-lt);padding:2px 7px;border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:.88em;color:var(--accent-dk);
+}
+pre.stata-code,pre.code-block{
+  background:var(--code-bg);color:var(--code-text);
+  padding:20px 24px;border-radius:var(--radius);overflow-x:auto;
+  font-family:var(--font-mono);font-size:13.5px;line-height:1.65;
+  margin:18px 0;box-shadow:var(--shadow-card);
+}
+pre.stata-code code,pre.code-block code{
+  background:transparent;padding:0;color:inherit;font-size:inherit;
+}
+
+/* ── Tables ────────────────────────────────────────── */
+.md-table{
+  border-collapse:collapse;width:100%;margin:18px 0;font-size:14px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-card);
+}
+.md-table th,.md-table td{
+  border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top;
+}
+.md-table th{background:var(--accent);color:#fff;font-weight:600;font-family:var(--font-heading)}
+.md-table tr:nth-child(2n) td{background:var(--card)}
+html.dark .md-table th{background:var(--accent-dk)}
+
+/* ── Callout Cards ─────────────────────────────────── */
+.callout{
+  margin:18px 0;padding:16px 20px;border-radius:var(--radius);
+  border-left:5px solid var(--accent);background:var(--accent-lt);
+  box-shadow:var(--shadow-card);break-inside:avoid;
+}
+.callout.warn{border-color:var(--warn);background:var(--warn-lt)}
+.callout.danger{border-color:var(--danger);background:var(--danger-lt)}
+.callout.success{border-color:var(--success);background:var(--success-lt)}
+.callout.purple{border-color:var(--purple);background:var(--purple-lt)}
+.callout.cyan{border-color:var(--cyan);background:var(--cyan-lt)}
+
+/* ── Exercise (details/summary) ────────────────────── */
+details{
+  margin:12px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow-card);
+  transition:box-shadow .2s;break-inside:avoid;
+}
+details:hover{box-shadow:var(--shadow-hover)}
+details summary{
+  cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;
+  font-family:var(--font-heading);color:var(--text);
+  list-style:none;display:flex;align-items:center;gap:8px;
+  user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{
+  content:'▸';color:var(--accent);font-size:13px;
+  transition:transform .2s;display:inline-block;
+}
+details[open] summary::before{content:'▾';transform:rotate(0)}
+/* 答案内容：缩小字号，增加右边距 */
+details[open]{
+  padding:0 24px 18px 20px;
+}
+details[open] > p,
+details[open] > ul,
+details[open] > ol,
+details[open] > blockquote{
+  font-size:14px;line-height:1.7;
+  margin:6px 0;padding-right:12px;
+}
+details[open] > p{text-indent:0}
+
+/* ── Math (KaTeX) ──────────────────────────────────── */
+.math-p{margin:18px 0}
+.katex-display{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.katex{font-size:1.08em}
+
+/* ── Back to Top ───────────────────────────────────── */
+#btt{
+  position:fixed;right:24px;bottom:24px;width:42px;height:42px;
+  border-radius:50%;background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:18px;display:none;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  transition:all .2s;z-index:90;
+}
+#btt:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+
+/* ── Footer ────────────────────────────────────────── */
+.footer{
+  max-width:var(--maxw);margin:0 auto;padding:32px 28px;
+  color:var(--text3);font-size:13px;text-align:center;
+  border-top:1px solid var(--border-lt);font-family:var(--font-heading);
+}
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:20px 16px;gap:0}
+  .sidebar{display:none}
+  .top-inner{padding:10px 16px}
+  .top-inner h1{font-size:13px}
+  .main h2{font-size:22px;margin-top:36px}
+  .main h3{font-size:17px}
+  body{font-size:15px}
+}
+
+/* ── Print ─────────────────────────────────────────── */
+@media print{
+  @page{margin:2cm}
+  .top-bar,.sidebar,#btt,.progress-wrap,script{display:none!important}
+  .layout{display:block;max-width:100%;padding:0}
+  body{font-size:11pt;line-height:1.55;color:#000;background:#fff}
+  .main h2{page-break-before:auto;border-top:1px solid #ccc}
+  .main h3{border-left:2px solid #333}
+  .callout,details,.md-table,pre{break-inside:avoid}
+  pre.stata-code,pre.code-block{background:#f5f5f5;color:#000;border:1px solid #ccc}
+  code{background:#f0f0f0;color:#000}
+  a{color:#000;text-decoration:none;border:none}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  <div class="top-inner">
+    <h1>第6章 波动率模型 — 三段式复习骨架</h1>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" title="切换暗色模式">🌙</button>
+    <button class="btn" id="tocBtn" title="显示目录">☰</button>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">章节导航</div>
+    <nav class="sidebar-nav"><a href="#sec0" data-sec="sec0"><span class="sec-num">§0</span>全章导论：风险是可以建模的——从波动率聚集到 ARCH 革命</a>
+    <a href="#sec1" data-sec="sec1"><span class="sec-num">§1</span>波动率聚集与 ARCH 模型的动机</a>
+    <a href="#sec2" data-sec="sec2"><span class="sec-num">§2</span>ARCH(m) 模型——条件方差的基本框架 ★★★</a>
+    <a href="#sec3" data-sec="sec3"><span class="sec-num">§3</span>GARCH(p,q) 模型——Bollerslev 的改进</a>
+    <a href="#sec4" data-sec="sec4"><span class="sec-num">§4</span>非对称 GARCH：EGARCH 与 TGARCH ★★★</a>
+    <a href="#sec5" data-sec="sec5"><span class="sec-num">§5</span>ARCH 效应的检验与建模步骤</a>
+    <a href="#sec6" data-sec="sec6"><span class="sec-num">§6</span>多元波动率模型：CCC / DCC / BEKK</a>
+    <a href="#sec7" data-sec="sec7"><span class="sec-num">§7</span>案例分析：股票波动率建模</a>
+    <a href="#sec8" data-sec="sec8"><span class="sec-num">§8</span>全章总结与综合习题</a></nav>
+    <div class="sidebar-tools">
+      <div class="sidebar-label">工具</div>
+      <a href="#" onclick="window.print();return false">🖨️ 打印 / 导出 PDF</a>
+      <a href="#" onclick="expandAll();return false">📖 展开所有习题答案</a>
+    </div>
+  </aside>
+  <main class="main">
+
+<blockquote><strong>三段式结构</strong>：每节 = 脉络梳理 + 重点内容申明 + 习题。
+费曼讲法 · 三问自检 · 借助外部教材扩充习题。</blockquote>
+
+<hr>
+
+<p><div class="inline-toc"></p>
+<h2>目录</h2>
+
+<ul><li>[§0 全章导论：风险是可以建模的——从波动率聚集到 ARCH 革命](#sec0)</li><li>[§1 波动率聚集与 ARCH 模型的动机](#sec1)</li><li>[§2 ARCH(m) 模型——条件方差的基本框架 ★★★](#sec2)</li><li>[§3 GARCH(p,q) 模型——Bollerslev 的改进](#sec3)</li><li>[§4 非对称 GARCH：EGARCH 与 TGARCH ★★★](#sec4)</li><li>[§5 ARCH 效应的检验与建模步骤](#sec5)</li><li>[§6 多元波动率模型：CCC / DCC / BEKK](#sec6)</li><li>[§7 案例分析：股票波动率建模](#sec7)</li><li>[§8 全章总结与综合习题](#sec8)</li></ul>
+<p></div></p>
+
+<hr>
+
+<a id="sec0"></a>
+<h2>§0 全章导论：风险是可以建模的——从波动率聚集到 ARCH 革命</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>开场 Puzzle</strong>：你观察股市日收益率——大涨之后往往有大跌（波动率聚集），收益率的分布比正态分布有更肥的尾部。传统 ARMA 模型假设方差恒定，无法刻画这些"风险变化"。如何建模"风险本身的变化"？</li><li><strong>区分两个概念</strong>：无条件方差（恒定）vs 条件方差（时变）——ARCH 模型的核心洞察</li><li>全章方法谱系：</li></ul>
+<pre class="code-block"><code>  波动率聚集现象（volatility clustering）
+    → ARCH(m)：条件方差 = 过去冲击平方的线性函数
+      → GARCH(p,q)：条件方差 = 过去冲击平方 + 过去条件方差（更节俭）
+        → 非对称 GARCH：EGARCH / TGARCH（杠杆效应）
+          → 多元 GARCH：CCC / DCC / BEKK（多资产波动率联动）</code></pre>
+<ul><li><strong>一句话主线</strong>：ARCH 族模型把"风险"本身变成了一个可建模的动态过程——Engle (1982) 因此获诺贝尔奖。理解 ARCH/GARCH 的统计性质（无条件方差推导、$u_t^2$ 的 AR 表示、$\eta_t$ 的鞅差性质）是证明题的核心。</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>三个基础概念必须先彻底理解，否则后面公式全白学。</strong></p>
+
+<p><strong>波动率聚集（Volatility Clustering）</strong>：大涨附近总有暴跌，平静期连着平静期。如果方差是常数（ARMA 假设），大小波动应随机交替——现实不这样。<strong>今天的波动率大小和昨天有关。</strong></p>
+
+<p><strong>条件方差 vs 无条件方差</strong>：无条件方差是固定数字（把所有数据算一个方差）；条件方差是<strong>随时间变化的序列</strong>——给定今天已知信息，明天的方差取决于今天发生了什么。ARCH 的核心洞察：<strong>方差本身是一个可以被建模的动态过程</strong>。</p>
+
+<p><strong>杠杆效应（Leverage Effect）</strong>：股价下跌带来的波动率上升远大于同等幅度上涨。直觉：股价跌→杠杆率（负债/权益）被动上升→风险变大→波动率上升。不对称性催生了 EGARCH 和 TGARCH。</p>
+
+<p><strong>考试映射</strong>：证明题第2大题（ARCH(2)性质全推导）+ 判断题第3题（EGARCH不需非负约束 + CCC/DCC/BEKK区别）。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec1"></a>
+<h2>§1 波动率聚集与 ARCH 模型的动机</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：金融收益率有什么特征是 ARMA 模型无法捕捉的？</li><li><strong>典型事实（Stylized Facts）</strong>：</li></ul>
+<ol><li>波动率聚集：大波动后跟大波动，小波动后跟小波动</li><li>厚尾分布：极端值出现频率远超正态分布预测</li><li>杠杆效应：负面冲击对波动率的影响大于正面冲击</li></ol>
+<ul><li><strong>ARCH 的核心思想</strong>：今天的波动率取决于过去冲击的大小——大冲击 → 高波动 → 更容易产生大冲击（正反馈）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>为什么 ARMA 不够？</strong> ARMA 假设方差为常数，但金融数据有三个"典型事实"推翻此假设：</p>
+
+<ol><li><strong>波动率聚集</strong>：收益率 ACF 几乎为零，但<strong>收益率平方</strong> ACF 显著正相关持续几十期。</li><li><strong>厚尾</strong>：极端值远超正态分布预测，ARCH 族天然产生峰度 > 3。</li><li><strong>杠杆效应</strong>：坏消息对波动率的影响远大于好消息。</li></ol>
+
+<p><strong>ARCH 核心思想</strong>：条件方差 h_t 不是常数，而是过去冲击平方的函数。大冲击→高 h_t→更容易产生大冲击→正反馈循环。这就是"自回归条件异方差"名字的由来。</p>
+
+<p>Engle (1982) 最初为建模英国通胀率波动率提出 ARCH，后来成为期权定价（σ 变为时变 √h_t）、VaR 计算等金融风险管理的基石，获 2003 年诺奖。</p>
+
+<p><strong>Stata 实证热身</strong>：</p>
+
+<pre class="stata-code"><code>* 模拟 GARCH(1,1) 过程展示波动率聚集
+clear all
+set obs 1000
+gen t = _n
+tsset t
+gen h = 0.01 / (1 - 0.1 - 0.85)
+gen u = sqrt(h) * rnormal()
+replace h = 0.01 + 0.1 * L.u^2 + 0.85 * L.h in 2/L
+forvalues i = 2(1)1000 {
+    quietly replace h = 0.01 + 0.1 * L.u^2 + 0.85 * L.h in `i'
+    quietly replace u = sqrt(h) * rnormal() in `i'
+}
+tsline u, title("模拟 GARCH 收益率序列：波动率聚集明显")
+ac u, title("收益率 ACF：几乎无自相关")
+ac u^2, title("收益率平方 ACF：显著正相关且缓慢衰减——ARCH 效应铁证")</code></pre>
+
+<p><strong>关键观察</strong>：收益率 ACF 基本为零，但收益率平方 ACF 显著正值缓慢衰减——这就是 ARCH 效应存在的信号。实证中看到此模式，下一步必做 ARCH-LM 检验（§5）。</p>
+
+<hr>
+
+<hr>
+
+<a id="sec2"></a>
+<h2>§2 ARCH(m) 模型——条件方差的基本框架 ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷证明题第2大题 ARCH(2) 性质）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：如何用一个简洁的方程描述"大冲击后波动率变大"这一现象？</li><li><strong>ARCH(m) 模型设定</strong>：</li><li>均值方程：$u_t = \sqrt{h_t} v_t$，$v_t \sim IID(0,1)$</li><li>条件方差方程：$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \cdots + \alpha_m u_{t-m}^2$</li><li>**关键技巧—$u_t^2$ 的 AR(m) 表示**：</li><li>$u_t^2 = \alpha_0 + \alpha_1 u_{t-1}^2 + \cdots + \alpha_m u_{t-m}^2 + \eta_t$</li><li>其中 $\eta_t = u_t^2 - h_t = h_t(v_t^2 - 1)$</li><li>**$\eta_t$ 的鞅差性质**：$E(\eta_t | \mathcal{F}_{t-1}) = h_t \cdot (E(v_t^2) - 1) = 0$</li><li>这意味着 $\eta_t$ 是鞅差序列（条件期望为零），满足回归误差的均值独立要求</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>考试证明题第2大题直接来源，每一步必须掌握。</strong></p>
+
+<h3>2.1 模型设定</h3>
+
+<ul><li><strong>均值方程</strong>：$$u_t = \sqrt{h_t} \cdot v_t, \quad v_t \sim IID(0,1), \quad E(v_t^2)=1\tag{2.1}$$</li><li><strong>条件方差方程</strong>：$$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \alpha_2 u_{t-2}^2 + \cdots + \alpha_m u_{t-m}^2\tag{2.2}$$</li><li><strong>参数约束</strong>：$$\alpha_0 > 0, \quad \alpha_i \geq 0 \quad (i=1,\ldots,m)\tag{2.3}$$</li></ul>
+
+<h3>2.2 关键技巧——u_t^2 的 AR(m) 表示</h3>
+
+<div class="math-p">从均值方程出发：$$u_t^2 = h_t v_t^2$$</div>
+
+<div class="math-p">在右边同时加、减 h_t： $$u_t^2 = h_t + h_t v_t^2 - h_t = h_t + h_t(v_t^2 - 1)$$</div>
+
+<div class="math-p"><strong>定义核心变量</strong>： $$\eta_t = u_t^2 - h_t = h_t(v_t^2 - 1)\tag{2.4}$$</div>
+
+<div class="math-p">将 h_t (2.2) 代入 u_t^2 = h_t + η_t，移项： $$u_t^2 = \alpha_0 + \alpha_1 u_{t-1}^2 + \alpha_2 u_{t-2}^2 + \cdots + \alpha_m u_{t-m}^2 + \eta_t\tag{2.5}$$</div>
+
+<p><strong>结论</strong>：ARCH(m) 意味着 u_t^2 服从 AR(m)，误差项 η_t。</p>
+
+<h3>2.3 考试重点1——ARCH(2) 的无条件均值（迭代期望定律）</h3>
+
+<div class="math-p">$$\begin{aligned} E(u_t) &= E[E(u_t | \mathcal{F}_{t-1})] \quad \text{（LIE 第一步：外层期望包内层）} \\ &= E[E(\sqrt{h_t} v_t | \mathcal{F}_{t-1})] \quad \text{（代入均值方程）} \\ &= E[\sqrt{h_t} \cdot E(v_t | \mathcal{F}_{t-1})] \quad \text{（关键：} h_t \text{ 在 } \mathcal{F}_{t-1} \text{ 下是已知常数）} \\ &= E[\sqrt{h_t} \cdot 0] = 0 \quad \text{（} v_t \sim IID(0,1) \text{）}\tag{2.6} \end{aligned}$$</div>
+
+<p><strong>每步解释</strong>：第3行最关键——h_t 由过去信息构成，在 F_{t-1} 下是已知常数可提出。第4行：v_t 是当期新息，独立于过去，E(v_t)=0。</p>
+
+<h3>2.4 考试重点2——ARCH(2) 的无条件方差（协方差平稳）</h3>
+
+<div class="math-p"><strong>Step 1：E(u_t^2) = E(h_t)</strong>。利用 LIE： $$E(u_t^2) = E[E(h_t v_t^2 | \mathcal{F}_{t-1})] = E[h_t \cdot E(v_t^2 | \mathcal{F}_{t-1})] = E[h_t \cdot 1] = E(h_t)\tag{2.7}$$</div>
+
+<p>注意：h_t 是 F_{t-1} 可测的，v_t^2 与 F_{t-1} 独立且 E(v_t^2) = 1。</p>
+
+<div class="math-p"><strong>Step 2：展开 E(h_t)</strong>。 $$E(h_t) = E(\alpha_0 + \alpha_1 u_{t-1}^2 + \alpha_2 u_{t-2}^2) = \alpha_0 + \alpha_1 E(u_{t-1}^2) + \alpha_2 E(u_{t-2}^2)\tag{2.8}$$</div>
+
+<div class="math-p"><strong>Step 3：施加协方差平稳</strong>。平稳要求二阶矩不变：$$E(u_t^2) = E(u_{t-1}^2) = E(u_{t-2}^2) = \sigma^2\tag{2.9}$$</div>
+
+<div class="math-p">代入 (2.8)：$$\sigma^2 = \alpha_0 + (\alpha_1 + \alpha_2)\sigma^2$$</div>
+
+<div class="math-p"><strong>Step 4：求解</strong>： $$\boxed{Var(u_t) = \sigma^2 = \frac{\alpha_0}{1 - \alpha_1 - \alpha_2}}\tag{2.10}$$</div>
+
+<p><strong>平稳性条件</strong>：α_0 > 0, α_1 ≥ 0, α_2 ≥ 0, 且 α_1 + α_2 < 1。</p>
+
+<p><strong>经济直觉</strong>：α_1 + α_2 度量波动率持续性——越接近 1，冲击衰减越慢。日收益率数据通常 0.95-0.99。若 α_1 + α_2 = 1，方差无限大，需 IGARCH 模型。</p>
+
+<div class="math-p"><strong>推广到 ARCH(m)</strong>： $$Var(u_t) = \frac{\alpha_0}{1 - \sum_{i=1}^{m} \alpha_i}, \quad \sum_{i=1}^{m} \alpha_i < 1\tag{2.11}$$</div>
+
+<h3>2.5 考试重点3——ARCH(2) 下 u_t^2 的 AR(2) 形式</h3>
+
+<div class="math-p">$$u_t^2 = \alpha_0 + \alpha_1 u_{t-1}^2 + \alpha_2 u_{t-2}^2 + \eta_t\tag{2.12}$$ 其中 η_t = h_t(v_t^2 - 1)。</div>
+
+<h3>2.6 考试重点4——η_t 的鞅差性质（Martingale Difference）</h3>
+
+<p><strong>命题</strong>：E(η_t | F_{t-1}) = 0。<strong>证明如下</strong>：</p>
+
+<div class="math-p">$$\begin{aligned} E(\eta_t | \mathcal{F}_{t-1}) &= E(u_t^2 - h_t | \mathcal{F}_{t-1}) \\ &= E(u_t^2 | \mathcal{F}_{t-1}) - E(h_t | \mathcal{F}_{t-1}) \quad \text{（线性性）} \end{aligned}$$</div>
+
+<div class="math-p">h_t 由过去信息构成——F_{t-1} 可测——所以： $$E(h_t | \mathcal{F}_{t-1}) = h_t \quad \text{（已知常数）}$$</div>
+
+<div class="math-p">同时： $$\begin{aligned} E(u_t^2 | \mathcal{F}_{t-1}) &= E(h_t v_t^2 | \mathcal{F}_{t-1}) \\ &= h_t \cdot E(v_t^2 | \mathcal{F}_{t-1}) \quad \text{（} h_t \text{ 可提出）} \\ &= h_t \cdot 1 = h_t \quad \text{（} v_t \sim IID(0,1), E(v_t^2)=1 \text{）} \end{aligned}$$</div>
+
+<div class="math-p">因此： $$\boxed{E(\eta_t | \mathcal{F}_{t-1}) = h_t - h_t = 0}\tag{2.13}$$</div>
+
+<p><strong>鞅差性质的三个推论</strong>：</p>
+<ol><li>η_t 满足回归误差的均值独立要求——u_t^2 的 AR 形式可合法 OLS 估计</li><li>Cov(η_t, η_{t-s}) = 0（对 s ≠ 0）——η_t 序列不相关</li><li>η_t 条件异方差：E(η_t^2 | F_{t-1}) = h_t^2(κ - 1)，v_t ~ N(0,1) 时 E(η_t^2 | F_{t-1}) = 2h_t^2。<strong>η_t 是白噪声但不独立——方差仍时变。</strong></li></ol>
+
+<h3>2.7 ARCH 为什么能产生厚尾？</h3>
+
+<div class="math-p">以 ARCH(1) 为例（推导略，结论必记）： $$\frac{E(u_t^4)}{[E(u_t^2)]^2} = \frac{\kappa(1 - \alpha_1^2)}{1 - \kappa \alpha_1^2} > \kappa \geq 3$$</div>
+
+<p>即使驱动噪声 v_t 正态（峰度 3），ARCH 结构本身就能放大峰度，使分布比正态更厚尾——因为 h_t 自身的波动引入了额外随机性。</p>
+
+<h3>2.8 Stata 代码：ARCH 模型</h3>
+
+<pre class="stata-code"><code>* ARCH 模型拟合
+clear all
+use "https://www.stata-press.com/data/r18/wpi1", clear
+gen dinf = d.ln_wpi
+tsset t
+
+* 观察 ARCH 效应
+ac dinf, title("通胀变化 ACF")
+ac dinf^2, title("通胀变化平方 ACF —— 波动率持续性")
+pac dinf^2, title("PACF —— 辅助判断 ARCH 阶数")
+
+* 正式 ARCH-LM 检验
+reg dinf L.dinf
+predict uhat, resid
+reg uhat^2 L(1/4).uhat^2
+display "ARCH-LM(4) = " e(N) * e(r2)
+
+* 拟合 ARCH(2)
+arch dinf L.dinf, arch(1/2)
+predict h_arch, variance</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec3"></a>
+<h2>§3 GARCH(p,q) 模型——Bollerslev 的改进</h2>
+
+<p><strong>重要性</strong>：★★★ 核心</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：ARCH(m) 通常需要很大的 m 才能充分刻画波动率持续性——参数太多。能否更"节俭"？</li><li><strong>GARCH(p,q) 的直觉</strong>：条件方差不仅取决于过去的冲击，还取决于过去的条件方差本身——用 $h_{t-1}$ 代替许多 $\alpha_i u_{t-i}^2$</li><li><strong>GARCH(1,1) 模型</strong>：$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \beta_1 h_{t-1}$</li><li>$\alpha_1$：ARCH 效应（冲击的即时影响）</li><li>$\beta_1$：GARCH 效应（波动率的持续性）</li><li>$\alpha_1 + \beta_1$：波动率持续性度量——越接近 1，波动率衰减越慢</li><li><strong>无条件方差</strong>：$Var(u_t) = \frac{\alpha_0}{1 - \alpha_1 - \beta_1}$（要求 $\alpha_1 + \beta_1 < 1$）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>3.1 为什么需要 GARCH？</h3>
+
+<p>ARCH(m) 为刻画波动率持续性往往需要很大的 m（ARCH(6)甚至 ARCH(12)）——参数太多且容易违反非负约束。Bollerslev (1986) 的洞察：在方差方程中加入 <strong>h_t 自身的滞后项</strong>，用一项 h_{t-1} 代替多项 u_{t-i}^2。</p>
+
+<h3>3.2 GARCH(1,1) 模型设定</h3>
+
+<div class="math-p">$$u_t = \sqrt{h_t} v_t, \quad v_t \sim IID(0,1)\tag{3.1}$$ $$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \beta_1 h_{t-1}\tag{3.2}$$</div>
+
+<p><strong>参数约束</strong>：α_0 > 0, α_1 ≥ 0, β_1 ≥ 0。</p>
+
+<p><strong>参数含义</strong>：α_0 基准波动率；α_1（ARCH 效应）冲击即时反应；β_1（GARCH 效应）波动率记忆性；α_1 + β_1 持续性度量——越接近 1 衰减越慢。</p>
+
+<h3>3.3 GARCH(1,1) 无条件方差推导（必考）</h3>
+
+<div class="math-p">$$\begin{aligned} Var(u_t) = E(u_t^2) &= E[E(h_t v_t^2 | \mathcal{F}_{t-1})] = E[h_t \cdot E(v_t^2 | \mathcal{F}_{t-1})] = E(h_t)\tag{3.3} \end{aligned}$$</div>
+
+<div class="math-p">展开 E(h_t)： $$E(h_t) = E(\alpha_0 + \alpha_1 u_{t-1}^2 + \beta_1 h_{t-1}) = \alpha_0 + \alpha_1 E(u_{t-1}^2) + \beta_1 E(h_{t-1})$$</div>
+
+<div class="math-p">设协方差平稳：E(u_t^2) = E(u_{t-1}^2) = E(h_t) = E(h_{t-1}) = σ²： $$\sigma^2 = \alpha_0 + (\alpha_1 + \beta_1)\sigma^2$$</div>
+
+<div class="math-p">$$\boxed{Var(u_t) = \frac{\alpha_0}{1 - \alpha_1 - \beta_1}}\tag{3.4}$$</div>
+
+<p><strong>平稳条件</strong>：α_1 + β_1 < 1。</p>
+
+<h3>3.4 GARCH(1,1) = ARCH(∞)——节俭的原理</h3>
+
+<div class="math-p">迭代代入： $$\begin{aligned} h_t &= \alpha_0 + \alpha_1 u_{t-1}^2 + \beta_1 h_{t-1} \\ &= \alpha_0(1 + \beta_1) + \alpha_1 u_{t-1}^2 + \alpha_1\beta_1 u_{t-2}^2 + \beta_1^2 h_{t-2} = \cdots \\ &= \frac{\alpha_0}{1-\beta_1} + \alpha_1 \sum_{j=0}^{\infty} \beta_1^j u_{t-1-j}^2\tag{3.5} \end{aligned}$$</div>
+
+<p>GARCH(1,1) 等价于 ARCH(∞)，冲击权重以几何级数 β_1^j 衰减。只用 3 个参数替代无穷参数——这就是"节俭"。</p>
+
+<h3>3.5 IGARCH —— α_1 + β_1 = 1</h3>
+
+<p>当持续性和为 1 时，无条件方差发散，过程不协方差平稳。但 Nelson (1990) 证明只要 E[ln(α_1 v_t^2 + β_1)] < 0，过程仍<strong>严格平稳</strong>。协方差平稳条件（α_1+β_1 < 1）比严格平稳条件更严格，两者<strong>不存在必然包含关系</strong>。</p>
+
+<pre class="stata-code"><code>* IGARCH 模型示例（α₁ + β₁ = 1）
+clear all
+use "https://www.stata-press.com/data/r18/wpi1", clear
+gen dinf = d.ln_wpi
+tsset t
+
+* IGARCH：通过约束使 α₁ + β₁ = 1
+* Stata 的 igarch 选项自动施加此约束
+arch dinf, arch(1) garch(1) igarch
+* 注意：IGARCH 下无条件方差不存在（无穷大），但严格平稳可能成立</code></pre>
+
+<h3>3.6 非负约束为什么必须？</h3>
+
+<p>构造论证（教材严谨证明）：</p>
+<ul><li>若 α_1 < 0：取极端路径使 u_{t-1}^2 足够大，h_t ≈ α_0 + α_1 u_{t-1}^2 < 0，方差不能为负</li><li>若 β_1 < 0：取路径使 h_{t-1} 积累到足够高，h_t ≈ α_0 + β_1 h_{t-1} < 0</li></ul>
+
+<p>因此 α_1 ≥ 0, β_1 ≥ 0 必须成立。这个约束是 EGARCH（§4）的改进动机。</p>
+
+<h3>3.7 Stata 代码</h3>
+
+<pre class="stata-code"><code>* GARCH(1,1) 拟合 + 诊断
+clear all
+use "https://www.stata-press.com/data/r18/wpi1", clear
+gen dinf = d.ln_wpi
+tsset t
+
+* 拟合 GARCH(1,1)
+arch dinf, arch(1) garch(1)
+predict h_garch, variance
+
+* 条件波动率图
+tsline sqrt(h_garch), title("GARCH(1,1) 估计的条件波动率")
+
+* 标准化残差诊断
+predict u_garch, resid
+gen std_u = u_garch / sqrt(h_garch)
+ac std_u, title("标准化残差 ACF——应为白噪声")
+ac std_u^2, title("标准化残差平方 ACF——不应有残余 ARCH 效应")</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec4"></a>
+<h2>§4 非对称 GARCH：EGARCH 与 TGARCH ★★★</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第3题：EGARCH 不需系数非负约束）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：标准 GARCH 假设正负冲击对波动率的影响是对称的——但现实中坏消息（负冲击）对波动率的影响远大于好消息（正冲击），这就是杠杆效应。</li><li><strong>EGARCH（Nelson, 1991）</strong>：</li><li>$\ln(h_t) = \alpha_0 + \alpha_1 \left|\frac{u_{t-1}}{\sqrt{h_{t-1}}}\right| + \gamma_1 \frac{u_{t-1}}{\sqrt{h_{t-1}}} + \beta_1 \ln(h_{t-1})$</li><li>对 $\ln(h_t)$ 建模 → $h_t = \exp(\ln(h_t))$ 恒正 → <strong>无需非负约束！</strong></li><li>$\gamma_1 < 0$：负面冲击对波动率影响更大（杠杆效应）</li><li><strong>TGARCH（GJR-GARCH）</strong>：</li><li>$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \gamma_1 u_{t-1}^2 \cdot I(u_{t-1} < 0) + \beta_1 h_{t-1}$</li><li>通过指示函数 $I(u_{t-1} < 0)$ 非对称放大负冲击的影响</li><li><strong>样卷考点</strong>：EGARCH 不需要系数非负约束——因为指数函数保证 $h_t > 0$</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>判断题第3题核心考点：EGARCH 为什么不需要系数非负约束？</strong></p>
+
+<h3>4.1 杠杆效应——标准 GARCH 的盲区</h3>
+
+<p>标准 GARCH 中 h_t 依赖 u_{t-1}^2——只看冲击大小不看方向。但现实中"坏消息"（负冲击）引起的波动率上升远超"好消息"。Black (1976) 解释：股价跌→杠杆率被动上升→财务风险增大→波动率上升。标准 GARCH 完全捕捉不到这种不对称。</p>
+
+<h3>4.2 EGARCH（Nelson, 1991）</h3>
+
+<div class="math-p"><strong>模型设定</strong>： $$\ln(h_t) = \alpha_0 + \beta_1 \ln(h_{t-1}) + g(v_{t-1})\tag{4.1}$$</div>
+
+<div class="math-p">其中非对称变换函数： $$g(v_t) = \alpha v_t + \gamma(|v_t| - E|v_t|), \quad v_t = u_t/\sqrt{h_t}\tag{4.2}$$</div>
+
+<p><strong>EGARCH 不需要非负约束的原因——判断题第3题得分点</strong>：</p>
+
+<div class="math-p">标准 GARCH 直接对 h_t 建模，必须 α_i ≥ 0, β_j ≥ 0 保正。EGARCH 对 <strong>ln(h_t)</strong> 建模： $$h_t = \exp(\ln(h_t))\tag{4.3}$$</div>
+
+<p><strong>指数函数的性质</strong>：对任意实数 x，exp(x) > 0 恒成立。ln(h_t) 可以是负数或零，exp 还原后 h_t 恒正。因此 <strong>α, β, γ 等参数完全没有符号限制</strong>。</p>
+
+<div class="math-p"><strong>杠杆效应的数学表达</strong>（EGARCH 指数形式）： $$h_t = h_{t-1}^{\beta_1} \cdot \exp(\alpha_0') \times \begin{cases} \exp[(\gamma + \alpha)|v_{t-1}|], & v_{t-1} \geq 0 \\ \exp[(\gamma - \alpha)|v_{t-1}|], & v_{t-1} < 0 \end{cases}\tag{4.4}$$</div>
+
+<p>当 α < 0 时，负冲击的指数乘数 (γ - α) > 正冲击的 (γ + α)——<strong>坏消息引发的波动率放大效应更大，这就是杠杆效应</strong>。实证中 γ 或 α 通常显著为负。</p>
+
+<h3>4.3 TGARCH（GJR-GARCH, Glosten et al. 1993）</h3>
+
+<div class="math-p">TGARCH 仍直接建模 h_t，但通过<strong>指示函数</strong>引入不对称性： $$h_t = \alpha_0 + \alpha_1 u_{t-1}^2 + \gamma_1 u_{t-1}^2 \cdot I(u_{t-1} < 0) + \beta_1 h_{t-1}\tag{4.5}$$</div>
+
+<ul><li>u_{t-1} ≥ 0（好消息）：h_t = α_0 + α_1 u_{t-1}^2 + β_1 h_{t-1}（和标准 GARCH 一样）</li><li>u_{t-1} < 0（坏消息）：h_t = α_0 + (α_1 + γ_1)u_{t-1}^2 + β_1 h_{t-1}（γ_1 > 0 时额外放大）</li></ul>
+
+<p><strong>TGARCH 仍需非负约束</strong>（直接建模 h_t），这是与 EGARCH 的重要区别。</p>
+
+<h3>4.4 三模型对比表</h3>
+
+<table class="md-table"> <tr><th>特性</th><th>GARCH</th><th>EGARCH</th><th>TGARCH</th></tr> <tr><td>建模对象</td><td>h_t</td><td>ln(h_t)</td><td>h_t</td></tr> <tr><td>非负约束</td><td>必须（α_i ≥ 0, β_j ≥ 0）</td><td><b>不需要！exp() 自动保正</b></td><td>必须</td></tr> <tr><td>杠杆效应</td><td>无（对称）</td><td>有（γ 或 α 参数）</td><td>有（γ₁ 参数 + 指示函数）</td></tr> <tr><td>参数数</td><td>最少</td><td>中等</td><td>中等</td></tr> </table>
+
+<h3>4.5 Stata 代码</h3>
+
+<pre class="stata-code"><code>* EGARCH 和 TGARCH 对比
+clear all
+import delimited "stock_returns.csv", clear
+gen datevar = date(date, "YMD")
+tsset datevar
+gen ret = ln(close) - ln(L.close)
+
+* EGARCH(1,1)
+arch ret, arch(1) garch(1) egarch(1)
+predict h_egarch, variance
+* 检验 γ 符号：若 coef[EARCH_egarch] 为负 → 杠杆效应存在
+
+* TGARCH(1,1)
+arch ret, arch(1) garch(1) tgarch(1)
+predict h_tgarch, variance
+
+* 三模型波动率对比
+arch ret, arch(1) garch(1)
+predict h_garch, variance
+tsline sqrt(h_garch) sqrt(h_egarch) sqrt(h_tgarch), ///
+    title("GARCH / EGARCH / TGARCH 条件波动率对比") legend(on)</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec5"></a>
+<h2>§5 ARCH 效应的检验与建模步骤</h2>
+
+<p><strong>重要性</strong>：★★ 重要</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：在建立 ARCH 模型前，如何判断数据是否存在 ARCH 效应？</li><li><strong>ARCH-LM 检验（Engle, 1982）</strong>：</li></ul>
+<ol><li>先估计均值方程（如 ARMA），提取残差 $\hat{u}_t$</li><li>对 $\hat{u}_t^2$ 做 AR(p) 辅助回归：$\hat{u}_t^2 = \alpha_0 + \alpha_1 \hat{u}_{t-1}^2 + \cdots + \alpha_p \hat{u}_{t-p}^2 + e_t$</li><li>$H_0: \alpha_1 = \cdots = \alpha_p = 0$（无 ARCH 效应）</li><li>检验统计量：$T \cdot R^2 \sim \chi^2(p)$</li></ol>
+<ul><li><strong>建模步骤</strong>：均值方程 → ARCH-LM 检验 → 选择 ARCH/GARCH 阶数 → 联合估计 → 诊断</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>5.1 ARCH-LM 检验（Engle, 1982）</h3>
+
+<p><strong>在建立 GARCH 前，必须确诊 ARCH 效应。</strong> 步骤：</p>
+
+<ol><li>估计均值方程，提取残差 \hat{u}_t</li><li>辅助回归：$$\hat{u}_t^2 = \alpha_0 + \alpha_1 \hat{u}_{t-1}^2 + \cdots + \alpha_p \hat{u}_{t-p}^2 + e_t\tag{5.1}$$</li><li>H_0: α_1 = ... = α_p = 0（无 ARCH 效应）</li><li>统计量：$$LM = T \cdot R^2 \sim \chi^2(p)\tag{5.2}$$</li></ol>
+
+<p>直觉：若残差平方无自相关（H_0 成立），R² 很小，T·R² 小。若 T·R² 超过 χ²(p) 临界值，拒绝 H_0——存在 ARCH 效应。</p>
+
+<h3>5.2 完整建模四步法</h3>
+
+<ol><li><strong>确定均值方程</strong>：ACF/PACF 判断均值动态（金融收益常直接设常数均值）</li><li><strong>ARCH 效应诊断</strong>：ARCH-LM 检验 + 残差平方 PACF → 判定阶数</li><li><strong>联合估计</strong>：均值方程 + 方差方程用 MLE（Stata <code>arch</code> 命令自动完成）</li><li><strong>模型诊断</strong>：标准化残差 \hat{u}_t/√\hat{h}_t 应为白噪声；标准化残差平方不应有残余 ARCH。未通过则调整模型（换 EGARCH/TGARCH）</li></ol>
+
+<h3>5.3 Stata 代码：完整建模流程</h3>
+
+<pre class="stata-code"><code>* === 完整 GARCH 建模流程 ===
+clear all
+import delimited "stock_returns.csv", clear
+gen datevar = date(date, "YMD")
+tsset datevar
+gen ret = ln(close) - ln(L.close)
+
+* Step 1: 均值方程
+reg ret
+predict uhat, resid
+
+* Step 2: ARCH 效应检验
+gen uhat2 = uhat^2
+ac uhat2, title("残差平方 ACF")
+pac uhat2, title("残差平方 PACF")
+estat archlm, lags(4)
+estat archlm, lags(8)
+
+* Step 3: 联合估计（GARCH(1,1) 为基线）
+arch ret, arch(1) garch(1)
+
+* Step 4: 诊断
+predict h_fit, variance
+predict u_fit, resid
+gen std_resid = u_fit / sqrt(h_fit)
+ac std_resid, title("标准化残差 ACF")
+ac std_resid^2, title("标准化残差平方 ACF")
+wntestq std_resid, lags(10)
+wntestq std_resid^2, lags(10)
+
+* 若不通过，尝试 EGARCH/TGARCH
+arch ret, arch(1) garch(1) egarch(1)
+arch ret, arch(1) garch(1) tgarch(1)</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec6"></a>
+<h2>§6 多元波动率模型：CCC / DCC / BEKK</h2>
+
+<p><strong>重要性</strong>：★★★ 必考（样卷判断题第3题补充：三种多元GARCH的区别）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>问题</strong>：一个资产组合包含多只股票——不仅各自的波动率在变，它们之间的相关性也在变。如何联合建模？</li><li><strong>CCC（Constant Conditional Correlation, Bollerslev, 1990）</strong>：</li><li>假设条件相关系数恒定</li><li>两步估计：先估计各单变量 GARCH → 再估计常相关系数矩阵</li><li>优点：简单、参数少；缺点：假设太强（金融危机时相关性明显上升）</li><li><strong>DCC（Dynamic Conditional Correlation, Engle, 2002）</strong>：</li><li>允许条件相关系数随时间变化</li><li>两步估计：先 GARCH → 再估计相关性的动态方程</li><li>优点：比 CCC 更灵活；缺点：仍假设所有资产对的动态相关性由相同参数驱动</li><li><strong>BEKK（Baba-Engle-Kraft-Kroner）</strong>：</li><li>直接对条件协方差矩阵建模</li><li>一步估计（完全信息极大似然）：保证协方差矩阵正定</li><li>优点：最灵活（所有元素都有独立动态）；缺点：参数爆炸（$n=5$ 时已有几十个参数）</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<p><strong>判断题第3题补充考点：三种多元 GARCH 的核心区别。</strong></p>
+
+<h3>6.1 为什么需要多元 GARCH？</h3>
+
+<p>单变量 GARCH 只描述一只股票的波动率。但投资组合 VaR、波动率溢出效应（A 股波动是否传染 B 股？）都需要同时建模多个资产的波动率<strong>和它们之间的时变相关性</strong>。多元 GARCH 的核心任务：联合建模<strong>条件协方差矩阵 H_t</strong>。</p>
+
+<h3>6.2 CCC（Bollerslev, 1990）——常数条件相关</h3>
+
+<p><strong>核心假设</strong>：资产间的条件相关系数<strong>恒定不变</strong>。</p>
+
+<div class="math-p">$$H_t = D_t P D_t\tag{6.1}$$</div>
+
+<p>D_t = diag(√h_{1t}, ..., √h_{Nt})（各资产的时变标准差），P = [ρ_{ij}] 是<strong>常数</strong>相关系数矩阵。</p>
+
+<p><strong>两步估计</strong>：① 分别估计 N 个单变量 GARCH → ② 用标准化残差计算 \hat{P} = (1/T)Σ \hat{v}_t \hat{v}_t'</p>
+
+<p><strong>优点</strong>：简单、参数少、可处理大量资产。<strong>缺点（致命）</strong>：2008 危机中所有资产相关系数同时飙升（从 0.2-0.4 到 0.6-0.8），CCC 严重低估组合风险。</p>
+
+<h3>6.3 DCC（Engle, 2002）——动态条件相关</h3>
+
+<p><strong>核心改进</strong>：允许相关系数<strong>随时间动态变化</strong>。</p>
+
+<div class="math-p">$$H_t = D_t P_t D_t\tag{6.2}$$</div>
+
+<div class="math-p">P_t 是<strong>时变</strong>相关系数矩阵，由以下方程驱动： $$Q_t = (1 - a - b)S + a \cdot v_{t-1} v_{t-1}' + b \cdot Q_{t-1}\tag{6.3}$$ $$P_t = \text{diag}(Q_t)^{-1/2} Q_t \text{diag}(Q_t)^{-1/2}\tag{6.4}$$</div>
+
+<p>S 是无条件协方差矩阵，a（新息参数）和 b（持续性参数）需满足 a > 0, b ≥ 0, a + b < 1。</p>
+
+<p><strong>两步估计</strong>：① 同 CCC 先估计单变量 GARCH → ② 给定第一步结果，估计动态相关参数 (a,b)</p>
+
+<p><strong>优点 vs CCC</strong>：能捕捉危机期间相关系数的急剧上升。<strong>局限</strong>：所有资产对由<strong>相同</strong> a, b 驱动——不同行业动态可能完全不同。</p>
+
+<h3>6.4 BEKK（Engle & Kroner, 1995）</h3>
+
+<p><strong>与 CCC/DCC 的根本不同</strong>：BEKK 不通过"标准差 × 相关系数 × 标准差"分解，而是<strong>直接建模协方差矩阵 H_t 的每个元素</strong>。</p>
+
+<div class="math-p">$$H_t = C C' + A' u_{t-1} u_{t-1}' A + B' H_{t-1} B\tag{6.5}$$</div>
+
+<p>C（下三角矩阵）、A、B 均为 N × N 参数矩阵。</p>
+
+<p><strong>一步估计</strong>：所有参数通过完全信息极大似然（FIML）一次性联合估计。</p>
+
+<p><strong>优点</strong>：构造保证正定性、能捕捉波动率溢出效应（非对角元素）、最灵活。<strong>缺点</strong>：参数爆炸——N 个资产参数约 O(N²)，N=5 时几十个参数，实践中极少用于 N > 3。</p>
+
+<h3>6.5 CCC / DCC / BEKK 对比表（必背）</h3>
+
+<table class="md-table"> <tr><th>特性</th><th>CCC</th><th>DCC</th><th>BEKK</th></tr> <tr><td>相关系数</td><td>常数</td><td>动态（时变）</td><td>动态（内嵌）</td></tr> <tr><td>估计方式</td><td>两步</td><td>两步</td><td><b>一步（FIML）</b></td></tr> <tr><td>参数数量</td><td>O(N)</td><td>O(N)</td><td>O(N²)</td></tr> <tr><td>大规模资产</td><td>可</td><td>可</td><td>困难（≤3常用）</td></tr> <tr><td>波动率溢出</td><td>无</td><td>无（间接）</td><td>有（A/B 非对角）</td></tr> <tr><td>正定性</td><td>保证</td><td>保证</td><td>构造保证</td></tr> <tr><td>危机表现</td><td>差（低估风险）</td><td>较好（相关飙升）</td><td>好但估计困难</td></tr> </table>
+
+<p><strong>模型选择</strong>：N ≤ 3 关注溢出 → BEKK；N 大需动态相关 → DCC；相关稳定 → CCC（需先检验）。</p>
+
+<h3>6.6 Stata 代码</h3>
+
+<pre class="stata-code"><code>* === 多元 GARCH：DCC ===
+clear all
+import delimited "two_stocks.csv", clear
+gen datevar = date(date, "YMD")
+tsset datevar
+gen ret1 = ln(close1) - ln(L.close1)
+gen ret2 = ln(close2) - ln(L.close2)
+
+* ssc install mgarch, replace
+mgarch dcc (ret1 = , arch(1) garch(1)) (ret2 = , arch(1) garch(1))
+
+* 提取动态相关系数
+predict corr_dcc, correlation
+tsline corr_dcc, title("DCC 动态条件相关系数") ytitle("条件相关系数")
+
+* CCC 对比
+mgarch ccc (ret1 = , arch(1) garch(1)) (ret2 = , arch(1) garch(1))
+* 比较 AIC/BIC 选择 CCC vs DCC</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec7"></a>
+<h2>§7 案例分析：股票波动率建模</h2>
+
+<p><strong>重要性</strong>：★★ 重要（材料分析题训练）</p>
+
+<h3>一、脉络梳理</h3>
+
+<ul><li><strong>分析目标</strong>：对某股票日收益率建立波动率模型，比较不同 GARCH 族模型的预测表现</li><li><strong>流程</strong>：时序图 → ARCH-LM 检验 → GARCH/EGARCH/TGARCH 比较 → 波动率预测 → VaR 计算</li><li><strong>考点</strong>：模型选择逻辑 + 波动率预测的经济应用</li></ul>
+
+<h3>二、重点内容申明</h3>
+
+<h3>7.1 分析框架</h3>
+
+<p><strong>输入</strong>：单个或多个资产的日对数收益率 <strong>目标</strong>：比较不同 GARCH 族模型，提取条件波动率预测</p>
+
+<p><strong>5 步流程</strong>：① 时序图+描述统计 → ② ARCH-LM+PACF → ③ 候选模型：GARCH/EGARCH/TGARCH → ④ 模型比较（AIC/BIC+标准化残差诊断）→ ⑤ 波动率预测→VaR</p>
+
+<h3>7.2 条件 VaR——波动率模型的终极应用</h3>
+
+<p>GARCH 建模最终回答：<strong>明天最大可能亏多少钱？</strong></p>
+
+<div class="math-p">$$VaR_{t+1}(\alpha) = \hat{\mu}_{t+1} + \Phi^{-1}(\alpha) \cdot \sqrt{\hat{h}_{t+1}}\tag{7.1}$$</div>
+
+<p>Φ⁻¹(α) 是正态分位数（α=5% 时 -1.645），√\hat{h}_{t+1} 是 GARCH 预测的下期条件标准差。</p>
+
+<p><strong>核心价值</strong>：常方差假设下 VaR 是常数——无论市场动荡与否敞口不变。GARCH 让 VaR 随市场自适应：动荡时收紧，平静时放宽。</p>
+
+<h3>7.3 Stata 代码：完整 VaR 计算</h3>
+
+<pre class="stata-code"><code>* === 波动率建模 + VaR 计算 ===
+clear all
+import delimited "stock_daily.csv", clear
+gen datevar = date(date, "YMD")
+format datevar %td
+tsset datevar
+gen ret = ln(close) - ln(L.close)
+drop if missing(ret)
+
+* 1. 探索性分析
+summarize ret, detail
+* 偏度&lt;0（左偏）+ 峰度&gt;3（厚尾）→ GARCH 信号
+tsline ret, title("日收益率")
+ac ret^2, title("收益率平方 ACF")
+
+* 2. ARCH 检验
+reg ret
+estat archlm, lags(5)
+
+* 3. 候选模型
+arch ret, arch(1) garch(1)
+estimates store m_garch
+predict h_garch, variance
+
+arch ret, arch(1) garch(1) egarch(1)
+estimates store m_egarch
+predict h_egarch, variance
+
+arch ret, arch(1) garch(1) tgarch(1)
+estimates store m_tgarch
+
+* 4. 模型比较
+estimates table m_garch m_egarch m_tgarch, stats(aic bic ll N)
+
+* 5. VaR 计算（以 EGARCH 为例）
+gen VaR_95 = -1.645 * sqrt(h_egarch)
+gen VaR_99 = -2.326 * sqrt(h_egarch)
+
+* VaR 回测：违规率检验
+gen violation_95 = (ret &lt; -VaR_95)
+summarize violation_95
+* 期望违规率约 5%，显著偏离说明 VaR 模型有问题
+
+tsline ret -VaR_95 VaR_95, title("收益率与 95% VaR 区间") ///
+    legend(order(1 "ret" 2 "VaR下界" 3 "VaR上界"))</code></pre>
+
+<hr>
+
+<hr>
+
+<a id="sec8"></a>
+<h2>§8 全章总结与综合习题</h2>
+
+<p><strong>重要性</strong>：★★★</p>
+
+<h3>一、脉络梳理</h3>
+
+<p>（见重点内容申明）</p>
+
+<h3>二、重点内容申明</h3>
+
+<h3>8.1 五条核心小结</h3>
+
+<ol><li><strong>ARCH 核心贡献</strong>：提出"方差可作为过去冲击的函数建模"。u_t² = α_0 + Σ α_i u_{t-i}² + η_t 的 AR 表示是连接 ARCH 和经典时间序列的桥梁，η_t 鞅差性质保证 OLS 合法性。</li></ol>
+
+<ol><li><strong>GARCH(1,1) 是实证基准</strong>：3 参数等价 ARCH(∞)，α_1+β_1 度量持续性。无条件方差 α_0/(1-α_1-β_1) 必考。</li></ol>
+
+<ol><li><strong>EGARCH "指数魔法"</strong>：对 ln(h_t) 建模，exp 保正免约束。γ<0 或 α<0 意味杠杆效应——判断题第3题核心。</li></ol>
+
+<ol><li><strong>多元 GARCH 选择</strong>：N≤3 关注溢出→BEKK（一步）；N 大→DCC（两步动态相关）；CCC 仅常数相关假设通过时使用。</li></ol>
+
+<ol><li><strong>条件 VaR 是终极应用</strong>：让风险度量随市场自适应——平静时宽松，动荡时收紧。</li></ol>
+
+<h3>8.2 GARCH 家族综合对比</h3>
+
+<table class="md-table"> <tr><th>模型</th><th>方差方程</th><th>非负约束</th><th>杠杆效应</th><th>关键条件</th></tr> <tr><td>ARCH(m)</td><td>h_t = α₀ + Σ αᵢ u²_{t-i}</td><td>需要</td><td>无</td><td>Σ αᵢ < 1</td></tr> <tr><td>GARCH(1,1)</td><td>h_t = α₀ + α₁ u²_{t-1} + β₁ h_{t-1}</td><td>需要</td><td>无</td><td>α₁ + β₁ < 1</td></tr> <tr><td>EGARCH</td><td>ln(h_t) = α₀ + β ln(h_{t-1}) + g(v_{t-1})</td><td><b>不需要</b></td><td>有（α或γ<0）</td><td>β < 1</td></tr> <tr><td>TGARCH</td><td>h_t = α₀ + (α₁+γ₁·I_{u<0})u²_{t-1} + β₁ h_{t-1}</td><td>需要</td><td>有（γ₁>0）</td><td>α₁+γ₁/2+β₁ < 1</td></tr> </table>
+
+<h3>8.3 速记口诀</h3>
+
+<blockquote>波动聚集是现象，Engle ARCH 建方程；
+u 方等于 h 乘 v 方，η_t 鞅差零条件；
+分母一减系数和，平稳条件记心间。
+GARCH 节俭减参数，EGARCH 对数免约束；
+TGARCH 阈值指示函，坏消息多加一层码。
+多元三层：CCC 常相关两步快，
+DCC 动态两步走，BEKK 一步全信息。</blockquote>
+
+<h3>8.5 关键公式速查</h3>
+
+<table class="md-table"><thead><tr><th>公式</th><th>表达式</th><th>条件</th></tr></thead><tbody><tr><td>ARCH(2) u_t² 表示</td><td>$$u_t^2 = \alpha_0 + \alpha_1 u_{t-1}^2 + \alpha_2 u_{t-2}^2 + \eta_t$$</td><td>Σαᵢ < 1</td></tr><tr><td>η_t 鞅差</td><td>$$E(\eta_t</td><td>\mathcal{F}_{t-1}) = h_t - h_t = 0$$</td><td>—</td></tr><tr><td>ARCH(2) Var</td><td>$$\frac{\alpha_0}{1-\alpha_1-\alpha_2}$$</td><td>α₁+α₂ < 1</td></tr><tr><td>GARCH(1,1) Var</td><td>$$\frac{\alpha_0}{1-\alpha_1-\beta_1}$$</td><td>α₁+β₁ < 1</td></tr><tr><td>EGARCH h_t</td><td>$$\exp(\ln(h_t))$$ 恒正</td><td>无约束</td></tr><tr><td>DCC Q_t</td><td>$$(1-a-b)S + a v_{t-1}v_{t-1}' + b Q_{t-1}$$</td><td>a>0,b≥0,a+b<1</td></tr></tbody></table>
+
+<hr>
+
+  </main>
+</div>
+<button id="btt" title="回到顶部" aria-label="回到顶部">↑</button>
+<div class="footer">2026-06-25 · 三段式复习资料 · 脉络梳理 + 重点内容申明 + 习题</div>
+<script>
+// 暗色模式 (localStorage key per chapter)
+const LS_KEY = '第6章 波动率模型';
+const themeBtn = document.getElementById('themeBtn');
+function setTheme(d) {
+  document.documentElement.classList.toggle('dark', d);
+  themeBtn.textContent = d ? '☀️ 亮色' : '🌙 暗色';
+  try { localStorage.setItem(LS_KEY, d ? '1' : '0') } catch(e) {}
+}
+const saved = (() => { try { return localStorage.getItem(LS_KEY) } catch(e) { return null } })();
+setTheme(saved === '1');
+themeBtn.onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+// 移动端目录
+const tocBtn = document.getElementById('tocBtn');
+tocBtn.onclick = () => {
+  const s = document.getElementById('sidebar');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+};
+// 进度条
+const pbar = document.getElementById('pbar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  pbar.style.width = (h > 0 ? (scrollY / h * 100) : 0) + '%';
+  document.getElementById('btt').style.display = scrollY > 400 ? 'flex' : 'none';
+}, {passive: true});
+document.getElementById('btt').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+// 侧边栏高亮
+const sectLinks = Array.from(document.querySelectorAll('.sidebar a[data-sec]'));
+const sections = sectLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
+const obs = new IntersectionObserver((es) => {
+  es.forEach(e => {
+    if (e.isIntersecting) {
+      sectLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === e.target.id));
+    }
+  });
+}, {rootMargin: '-80px 0px -70% 0px'});
+sections.forEach(s => obs.observe(s));
+function expandAll() {
+  document.querySelectorAll('details').forEach(d => d.open = true);
+}
+</script>
+</body>
+</html>
